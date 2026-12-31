@@ -161,7 +161,19 @@ struct Slot {
     alive: bool,
 }
 
+/// Point-in-time counts, independent of subsequent changes to the world.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct WorldStats {
+    /// Live entities, including those with no components.
+    pub entities: usize,
+    /// Registered component types, including empty columns.
+    pub component_types: usize,
+    /// Resource types currently present.
+    pub resources: usize,
+}
+
 pub struct World {
+    live: usize,
     components: HashMap<TypeId, Box<dyn Store>>,
     resources: HashMap<TypeId, Box<dyn Any>>,
     id: usize,
@@ -177,6 +189,7 @@ impl Default for World {
             .expect("world identifiers exhausted");
         Self {
             id,
+            live: 0,
             components: HashMap::new(),
             resources: HashMap::new(),
             slots: Vec::new(),
@@ -186,6 +199,20 @@ impl Default for World {
 }
 
 impl World {
+    /// Read aggregate counts in constant time without allocating.
+    pub fn stats(&self) -> WorldStats {
+        WorldStats {
+            entities: self.live,
+            component_types: self.components.len(),
+            resources: self.resources.len(),
+        }
+    }
+
+    /// Returns None for an unregistered type and Some(0) for an empty column.
+    pub fn component_count<T: 'static>(&self) -> Option<usize> {
+        self.column::<T>().map(Column::len)
+    }
+
     pub fn spawn(&mut self) -> Entity {
         let index = self.free.pop().unwrap_or_else(|| {
             self.slots.push(Slot::default());
@@ -193,6 +220,7 @@ impl World {
         });
         let slot = &mut self.slots[index];
         slot.alive = true;
+        self.live += 1;
         Entity {
             world: self.id,
             index,
@@ -217,6 +245,7 @@ impl World {
         }
         let slot = &mut self.slots[e.index];
         slot.alive = false;
+        self.live -= 1;
         // Retire exhausted slots permanently to prevent stale handle revival.
         if let Some(next) = slot.generation.checked_add(1) {
             slot.generation = next;
@@ -258,7 +287,9 @@ mod tests {
         w.slots[e.index].generation = u64::MAX;
         e.generation = u64::MAX;
         assert!(w.despawn(e));
+        assert_eq!(w.stats().entities, 0);
         assert_ne!(w.spawn().index, e.index);
+        assert_eq!(w.stats().entities, 1);
     }
     #[test]
     fn components_follow_lifetime() {
