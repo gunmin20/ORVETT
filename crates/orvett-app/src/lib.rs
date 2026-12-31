@@ -20,7 +20,7 @@ impl fmt::Display for RegistrationError {
             }
             Self::System { stage, state } => write!(
                 f,
-                "cannot register a {stage:?} system while the app is {state:?}"
+                "cannot register a system for {stage:?} while the app is {state:?}"
             ),
         }
     }
