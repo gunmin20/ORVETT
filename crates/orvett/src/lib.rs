@@ -18,5 +18,5 @@ pub mod prelude {
     pub use orvett_core::{
         Clock, EngineConfig, EngineError, FrameDiagnostics, Lifecycle, LifecycleEvent,
     };
-    pub use orvett_ecs::{Entity, InvalidEntity, World};
+    pub use orvett_ecs::{ComponentStats, Entity, InvalidEntity, World, WorldStats};
 }

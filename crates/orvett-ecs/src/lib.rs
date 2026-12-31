@@ -52,10 +52,29 @@ fn pair_iter<'a, A, B>(
     })
 }
 
+/// Metadata for one registered component column. Contains no component values.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ComponentStats {
+    /// Runtime identity, unsuitable for persisted data.
+    pub type_id: TypeId,
+    /// Diagnostic label. Names may collide or change between builds.
+    pub type_name: &'static str,
+    pub count: usize,
+}
+
 trait Store: Any {
+    fn stats(&self) -> ComponentStats;
     fn erase(&mut self, entity: Entity);
 }
 impl<T: 'static> Store for Column<T> {
+    fn stats(&self) -> ComponentStats {
+        ComponentStats {
+            type_id: TypeId::of::<T>(),
+            type_name: std::any::type_name::<T>(),
+            count: self.len(),
+        }
+    }
+
     fn erase(&mut self, entity: Entity) {
         self.remove(&entity);
     }
@@ -206,6 +225,12 @@ impl World {
             component_types: self.components.len(),
             resources: self.resources.len(),
         }
+    }
+
+    /// Inspect all registered columns without visiting values or allocating.
+    /// Iteration order is unspecified. Sort by name for display if needed.
+    pub fn component_stats(&self) -> impl ExactSizeIterator<Item = ComponentStats> + '_ {
+        self.components.values().map(|store| store.stats())
     }
 
     /// Returns None for an unregistered type and Some(0) for an empty column.
