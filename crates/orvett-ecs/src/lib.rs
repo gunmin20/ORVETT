@@ -5,6 +5,51 @@ use std::{
 };
 
 type Column<T> = BTreeMap<Entity, T>;
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PairPlan {
+    ProbeLeft,
+    ProbeRight,
+    Merge,
+}
+
+impl PairPlan {
+    fn select(left: usize, right: usize) -> Self {
+        if left == right {
+            Self::Merge
+        } else if left < right {
+            Self::ProbeRight
+        } else {
+            Self::ProbeLeft
+        }
+    }
+}
+
+fn pair_iter<'a, A, B>(
+    a: &'a Column<A>,
+    b: &'a Column<B>,
+    plan: PairPlan,
+) -> impl Iterator<Item = (Entity, &'a A, &'a B)> {
+    use std::cmp::Ordering;
+    let mut left = a.iter();
+    let mut right = b.iter();
+    std::iter::from_fn(move || match plan {
+        PairPlan::ProbeRight => left.find_map(|(&e, value)| Some((e, value, b.get(&e)?))),
+        PairPlan::ProbeLeft => right.find_map(|(&e, value)| Some((e, a.get(&e)?, value))),
+        PairPlan::Merge => {
+            // Merge the ordered streams. Only advance the lower key until a match.
+            let mut x = left.next()?;
+            let mut y = right.next()?;
+            loop {
+                match x.0.cmp(y.0) {
+                    Ordering::Less => x = left.next()?,
+                    Ordering::Greater => y = right.next()?,
+                    Ordering::Equal => return Some((*x.0, x.1, y.1)),
+                }
+            }
+        }
+    })
+}
+
 trait Store: Any {
     fn erase(&mut self, entity: Entity);
 }
@@ -73,28 +118,9 @@ impl World {
     /// Iterate the smaller column in slot order, preserving the requested tuple order.
     pub fn query_pair<A: 'static, B: 'static>(&self) -> impl Iterator<Item = (Entity, &A, &B)> {
         let columns = self.column::<A>().zip(self.column::<B>());
-        columns.into_iter().flat_map(|(a, b)| {
-            use std::cmp::Ordering;
-            let sizes = a.len().cmp(&b.len());
-            let mut left = a.iter();
-            let mut right = b.iter();
-            std::iter::from_fn(move || match sizes {
-                Ordering::Less => left.find_map(|(&e, value)| Some((e, value, b.get(&e)?))),
-                Ordering::Greater => right.find_map(|(&e, value)| Some((e, a.get(&e)?, value))),
-                Ordering::Equal => {
-                    // Merge the ordered streams. Equal lengths need not imply equal keys.
-                    let mut x = left.next()?;
-                    let mut y = right.next()?;
-                    loop {
-                        match x.0.cmp(y.0) {
-                            Ordering::Less => x = left.next()?,
-                            Ordering::Greater => y = right.next()?,
-                            Ordering::Equal => return Some((*x.0, x.1, y.1)),
-                        }
-                    }
-                }
-            })
-        })
+        columns
+            .into_iter()
+            .flat_map(|(a, b)| pair_iter(a, b, PairPlan::select(a.len(), b.len())))
     }
     pub fn insert_resource<T: 'static>(&mut self, value: T) -> Option<T> {
         self.resources
