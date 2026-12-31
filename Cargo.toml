@@ -9,6 +9,8 @@ license = "MIT"
 repository = "https://github.com/gunmin20/orvett"
 
 [workspace.dependencies]
+orvett-core = { path = "crates/orvett-core" }
+orvett-ecs = { path = "crates/orvett-ecs" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

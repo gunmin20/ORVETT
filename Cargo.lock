@@ -3,6 +3,14 @@
 version = 4
 
 [[package]]
+name = "orvett-app"
+version = "0.0.1"
+dependencies = [
+ "orvett-core",
+ "orvett-ecs",
+]
+
+[[package]]
 name = "orvett-core"
 version = "0.0.1"
 
