@@ -4,9 +4,9 @@
 
 오브벳은 Rust로 개발하는 경량 모듈형 게임 엔진입니다. 사람과 AI 에이전트가 같은 API로 게임을 만들고 실행 상태를 살펴보며 테스트할 수 있도록 설계합니다. 인터넷 연결, 사용 정보 전송, 유료 구독이나 AI 서비스 없이도 게임과 시뮬레이션을 실행할 수 있어야 합니다.
 
-## 0.1.0 · 1단계 · 미출시
+## 0.1.3 · 1단계 · 미출시
 
-기본 실행 방식은 헤드리스 시뮬레이션이며 데스크톱 창 기능을 선택적으로 켤 수 있습니다. 세대 번호를 사용하는 자체 ECS, 타입별 리소스, 등록 순서대로 실행되는 시스템, 플러그인, 수동 프레임 진행, 처리 횟수가 제한된 고정 업데이트, 구조화된 생명주기 로그를 구현했습니다. 공개 API는 실험 단계입니다. 렌더링, 입력, 물리, 네트워크, 절차적 생성, 에디터와 AI 기반 상태 검사 도구는 향후 계획입니다.
+기본 실행 방식은 헤드리스 시뮬레이션이며 데스크톱 창 기능을 선택적으로 켤 수 있습니다. 세대 번호를 사용하는 자체 ECS, 타입별 리소스, 등록 순서대로 실행되는 시스템, 플러그인, 수동 프레임 진행, 처리 횟수가 제한된 고정 업데이트, 구조화된 생명주기 로그를 구현했습니다. 공개 API는 실험 단계입니다. 입력, 물리, 네트워크, 절차적 생성, 에디터와 AI 기반 상태 검사 도구는 향후 계획입니다.
 
 게임은 `orvett`의 공개 API를 사용합니다. `orvett-app`은 시스템 실행 순서를 관리하고 `orvett-core`의 시계와 `orvett-ecs`의 월드를 소유합니다. 자세한 내용은 [아키텍처 문서](docs/ARCHITECTURE.md)를 참고하세요.
 
@@ -26,9 +26,20 @@ cargo run -p diagnostics
 
 기반 구현이 포함된 체크아웃에서 실행하세요. 첫 번째 예제는 3번째 프레임에서 종료됩니다. 두 번째는 500틱 후 이동 거리가 1,500인지 검증합니다. 세 예제 모두 화면이 필요 없습니다.
 
+## 선택적 GPU 렌더링
+
+GPU 렌더링을 사용하려면 `cargo run -p orvett --features render --example clear_color`를 실행하세요. 명령 끝에 `-- --offscreen frame.png`를 붙이면 창 없이 이미지를 저장합니다. 두 방식 모두 호환 어댑터가 필요합니다. 기본 빌드에는 wgpu와 winit이 포함되지 않습니다.
+`--example triangle`을 사용하면 WGSL 셰이더가 세 꼭짓점의 색을 보간하는 삼각형을 그립니다.
+
+`--example quad`는 인덱스를 공유하는 사각형을, `--example multiple_shapes`는 여러 메시를 겹친 풍경을 그립니다. `render` 기능을 켠 뒤 `run_rendered(&mut app, WindowConfig::default(), Scene::triangle())`으로 장면을 표시할 수 있습니다. 정점 위치는 클립 공간 좌표이며 창 크기에 따라 그림의 가로와 세로가 각각 조정됩니다.
+
+![Vulkan lavapipe로 렌더링한 여러 메시](docs/images/multiple_shapes.png)
+
+[배경색](docs/images/clear_color.png) · [삼각형](docs/images/triangle.png) · [사각형](docs/images/quad.png) · [그래픽 검사](docs/TESTING.md#optional-rendering)
+
 ## 데스크톱 창 열기
 
-데스크톱에서 `cargo run -p orvett --features window --example window`를 실행하세요. 창을 닫으면 앱이 종료됩니다. 명령 끝에 `-- --smoke`를 붙이면 고정 틱 3회 후 자동 종료됩니다. 현재는 빈 창을 생성하며 터미널에서 창 크기 변경을 확인할 수 있습니다. GPU 렌더링은 이후 단계에서 구현합니다.
+데스크톱에서 `cargo run -p orvett --features window --example window`를 실행하세요. 창을 닫으면 앱이 종료됩니다. 명령 끝에 `-- --smoke`를 붙이면 고정 틱 3회 후 자동 종료됩니다. 이 예제는 빈 창을 생성하며 터미널에서 창 크기 변경을 확인할 수 있습니다.
 
 `window` 기능을 켜고 메인 스레드에서 프로세스당 한 번 실행하세요.
 
@@ -63,7 +74,7 @@ fn main() -> Result<(), EngineError> {
 
 ## 플랫폼과 기여 방법
 
-Codex Cloud의 Linux x86_64에서 헤드리스 검사와 Xvfb 기반 X11 창 실행 검사를 통과했습니다. Windows x86_64와 macOS의 Apple Silicon 및 x86_64는 검증 전입니다. Android와 WebAssembly는 장기 지원 목표입니다.
+Codex Cloud의 Linux x86_64에서 헤드리스 검사와 Xvfb 기반 X11 창 실행 검사를 통과했습니다. 렌더링은 Mesa Vulkan 소프트웨어 환경에서만 검증했습니다. Windows x86_64와 macOS의 Apple Silicon 및 x86_64는 검증 전입니다. Android와 WebAssembly는 장기 지원 목표입니다.
 
 [기여 안내](CONTRIBUTING.md)를 읽고 [검사 절차](docs/TESTING.md)를 실행한 후 변경 사항에 테스트와 문서를 포함해 풀 리퀘스트를 제출해 주세요. [MIT 라이선스](LICENSE)를 따릅니다.
 

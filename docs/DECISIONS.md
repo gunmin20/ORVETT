@@ -50,3 +50,13 @@
 - Isolate winit 0.30 behind an opt-in feature. Keep event timing and lifecycle logic testable with supplied timestamps. Normal unit tests never initialize the OS event loop.
 - Borrow the app so a rejected host request leaves the world and running simulation accessible. Store client dimensions in physical pixels for a future surface configuration.
 - Use WaitUntil for paced updates independently of redraw. A future renderer will need redraw events and presentation timing. No graphics API is required for the current host.
+
+## 0.1.1
+
+- Keep winit in the host and wgpu behind orvett-render/gpu. Use safe owned surface handles, downlevel limits and no optional device features. Synchronous device creation and blocking readback are desktop diagnostics choices. Only the window path retains the device across frames.
+
+## 0.1.2 and 0.1.3
+
+- Replace the first vertex-index triangle shader with a single vertex layout and pipeline for all colored meshes. Keep the original triangle pixel tests. Use safe bytemuck casts on a padding-free C layout.
+- Use Vulkan, DX12 and Metal. With no EGL vendor installed, wgpu-hal 24 could panic during eager GL initialization before selecting a Vulkan adapter. Linux requires a Vulkan driver even for capture. The software path uses Mesa lavapipe.
+- Prefer persistent immutable buffers until a real use case needs streaming. Clip-space coordinates currently stretch with the surface. Keep world transforms and camera extraction separate from the ECS scheduler.

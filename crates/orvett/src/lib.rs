@@ -19,6 +19,29 @@ pub mod prelude {
         Clock, EngineConfig, EngineError, FrameDiagnostics, Lifecycle, LifecycleEvent,
     };
     pub use orvett_ecs::{ComponentStats, Entity, InvalidEntity, World, WorldStats};
+    #[cfg(feature = "render")]
+    pub use orvett_render::{Mesh, MeshError, RenderError, Scene, Vertex, render_rgba};
+    #[cfg(feature = "render")]
+    pub use orvett_window::run_rendered;
     #[cfg(feature = "window")]
     pub use orvett_window::{WindowConfig, WindowError, WindowSize, run_window};
+}
+
+/// Render an offscreen diagnostic frame and write an RGBA PNG.
+#[cfg(feature = "render")]
+pub fn capture_png(
+    scene: &orvett_render::Scene,
+    width: u32,
+    height: u32,
+    path: impl AsRef<std::path::Path>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let pixels = orvett_render::render_rgba(scene, width, height)?;
+    let file = std::fs::File::create(path)?;
+    let mut png = png::Encoder::new(std::io::BufWriter::new(file), width, height);
+    png.set_color(png::ColorType::Rgba);
+    png.set_source_srgb(png::SrgbRenderingIntent::Perceptual);
+    let mut writer = png.write_header()?;
+    writer.write_image_data(&pixels)?;
+    writer.finish()?;
+    Ok(())
 }

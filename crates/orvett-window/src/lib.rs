@@ -14,3 +14,6 @@ mod driver;
 mod native;
 #[cfg(feature = "native")]
 pub use native::{WindowConfig, WindowError, run_window};
+
+#[cfg(feature = "render")]
+pub use native::run_rendered;

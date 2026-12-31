@@ -86,3 +86,19 @@ cargo tree -p orvett --no-default-features
 The last command should show only local packages. Driver tests inject timestamps to check ordinary resize, zero-size pause, suspension, elapsed time, bounded catch-up, failure and shutdown. Validation tests reject invalid host requests before an OS event loop is created.
 
 For a separate desktop smoke test run `cargo run -p orvett --features window --example window -- --smoke`. Expect one startup and one shutdown after three fixed ticks. On Linux with Xvfb and xauth installed, use `xvfb-run -a cargo run -p orvett --features window --example window -- --smoke`. Run without the smoke argument in a desktop session to verify resize and close. Check that the terminal reports updated physical dimensions and exactly one closed line. Timing and total frame count may vary.
+
+## Optional rendering
+
+Use a desktop driver or install Mesa Vulkan drivers on Linux. To isolate lavapipe set `VK_DRIVER_FILES` to the installed lvp ICD JSON file. Set XDG_RUNTIME_DIR to a private user directory. A display is optional for texture readback.
+
+```sh
+cargo test -p orvett-render --features gpu -- --ignored --nocapture --test-threads=1
+cargo run -p orvett --features render --example clear_color -- --offscreen frame.png
+xvfb-run -a cargo run -p orvett --features render --example clear_color -- --smoke
+```
+
+Smoke mode requests exit at tick 30. Check stderr for the adapter, backend and driver. The GPU tests include a 65-pixel-wide image to check removal of copy padding.
+
+Replace `clear_color` with `triangle`, `quad` or `multiple_shapes` for the other scenes. Capture uses a 960×540 RGBA sRGB target. For a manual resize check, run without arguments, resize to 640×360 and close normally. Expect the background to fill the client area and geometry to scale. The opt-in tests check gradient channels away from triangle edges, shader and pipeline errors and both halves of overlapping indexed quads.
+
+On Linux run `sh scripts/check-vulkan.sh` with a working Vulkan adapter. It hides EGL vendors, verifies capture, then hides Vulkan drivers too and requires the missing-adapter diagnostic and exit code 1.
