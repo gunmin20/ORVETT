@@ -1,9 +1,32 @@
 //! Single-threaded application host. Systems run in registration order.
 use orvett_core::{Clock, EngineConfig, EngineError, Lifecycle, LifecycleEvent};
 use orvett_ecs::World;
-use std::time::Duration;
+use std::{fmt, time::Duration};
 
 pub use orvett_core::{Stage, SystemFailure};
+
+/// Registration was attempted after the application left [Lifecycle::Ready].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RegistrationError {
+    Plugin { state: Lifecycle },
+    System { stage: Stage, state: Lifecycle },
+}
+
+impl fmt::Display for RegistrationError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Plugin { state } => {
+                write!(f, "cannot register a plugin while the app is {state:?}")
+            }
+            Self::System { stage, state } => write!(
+                f,
+                "cannot register a {stage:?} system while the app is {state:?}"
+            ),
+        }
+    }
+}
+
+impl std::error::Error for RegistrationError {}
 
 pub struct Context<'a> {
     pub clock: &'a Clock,
@@ -121,44 +144,75 @@ impl App {
         &mut self.world
     }
 
-    /// Panics if configuration has finished.
+    /// Panics if configuration has finished. See [Self::try_add_plugin].
+    #[track_caller]
     pub fn add_plugin(&mut self, plugin: impl Plugin) -> &mut Self {
-        assert_eq!(
-            self.state,
-            Lifecycle::Ready,
-            "plugins must be installed before startup"
-        );
-        plugin.build(self);
-        self
+        self.try_add_plugin(plugin)
+            .expect("plugins must be installed before startup")
     }
-    /// Panics if configuration has finished.
+
+    /// Build a plugin immediately when ready. Rejection never invokes [Plugin::build].
+    /// Panics and side effects inside an accepted plugin remain the plugin's responsibility.
+    pub fn try_add_plugin(&mut self, plugin: impl Plugin) -> Result<&mut Self, RegistrationError> {
+        if self.state != Lifecycle::Ready {
+            return Err(RegistrationError::Plugin { state: self.state });
+        }
+        plugin.build(self);
+        Ok(self)
+    }
+
+    /// Panics if configuration has finished. See [Self::try_add_system].
+    #[track_caller]
     pub fn add_system(
         &mut self,
         stage: Stage,
-        mut system: impl FnMut(&mut World, &mut Context<'_>) + 'static,
+        system: impl FnMut(&mut World, &mut Context<'_>) + 'static,
     ) -> &mut Self {
-        self.add_fallible_system(stage, move |world, context| {
+        self.try_add_system(stage, system)
+            .expect("register systems before startup")
+    }
+
+    /// Append a system while ready. A rejected system is never scheduled.
+    pub fn try_add_system(
+        &mut self,
+        stage: Stage,
+        mut system: impl FnMut(&mut World, &mut Context<'_>) + 'static,
+    ) -> Result<&mut Self, RegistrationError> {
+        self.try_add_fallible_system(stage, move |world, context| {
             system(world, context);
             Ok::<(), std::convert::Infallible>(())
         })
     }
 
     /// Failures stop normal work and trigger cleanup. All shutdown systems run.
-    /// Panics if configuration has finished.
-    pub fn add_fallible_system<E: std::fmt::Display>(
+    /// Panics if configuration has finished. See [Self::try_add_fallible_system].
+    #[track_caller]
+    pub fn add_fallible_system<E: fmt::Display>(
+        &mut self,
+        stage: Stage,
+        system: impl FnMut(&mut World, &mut Context<'_>) -> Result<(), E> + 'static,
+    ) -> &mut Self {
+        self.try_add_fallible_system(stage, system)
+            .expect("register systems before startup")
+    }
+
+    /// Register a system that can fail at runtime. Registration errors are immediate.
+    /// Execution failures are returned later as [EngineError::Systems].
+    pub fn try_add_fallible_system<E: fmt::Display>(
         &mut self,
         stage: Stage,
         mut system: impl FnMut(&mut World, &mut Context<'_>) -> Result<(), E> + 'static,
-    ) -> &mut Self {
-        assert_eq!(
-            self.state,
-            Lifecycle::Ready,
-            "register systems before startup"
-        );
+    ) -> Result<&mut Self, RegistrationError> {
+        if self.state != Lifecycle::Ready {
+            return Err(RegistrationError::System {
+                stage,
+                state: self.state,
+            });
+        }
         self.schedules.schedule(stage).0.push(Box::new(move |w, c| {
             system(w, c).map_err(|e| e.to_string())
         }));
-        self
+        Ok(self)
     }
 
     fn run_stage(&mut self, stage: Stage) -> Result<(), EngineError> {
