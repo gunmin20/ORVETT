@@ -39,3 +39,14 @@ A system registered with `add_fallible_system` can return an error. An error tak
 `World::component_count::<T>()` distinguishes an absent type from a registered empty column. `World::component_stats()` borrows the world while iterating registered columns in unspecified order. Each ComponentStats record carries a process-local TypeId, a diagnostic Rust type name and the number of entries. Type names can collide and change across builds. Use TypeId for in-process identity and sort labels only for presentation.
 
 The APIs require only a shared borrow. They neither inspect values nor schedule periodic logging. They expose counts, with no serialization or restore capability.
+
+## Registration boundaries in 0.0.6
+
+| App state | try_add_plugin | try_add_system and try_add_fallible_system |
+| --- | --- | --- |
+| Ready | Build immediately | Append to the requested stage |
+| Running or Stopped | Return RegistrationError::Plugin with state | Return RegistrationError::System with state and stage |
+
+The first start, step or run_ticks call closes registration, including run_ticks(0). Shutdown before startup also closes it. Rejection happens before invoking a builder or storing a callback. The rejected argument is dropped. No lifecycle event is emitted and existing schedules, world and clock stay intact. Earlier successful registrations in a chain remain effective.
+
+Successful registration returns a mutable app reference for chaining. Plugin::build still executes user code synchronously. The registration check cannot catch plugin panics or undo plugin side effects. A fallible system reports errors at execution through EngineError::Systems.

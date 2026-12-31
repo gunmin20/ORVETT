@@ -27,3 +27,8 @@
 - Maintain one live entity counter per world. Subtracting the free-list length from slot capacity would count retired slots. Update the counter only on successful creation and destruction.
 - Read resource and column lengths from storage to avoid duplicate counters on insertion, replacement and removal. Overall totals take constant time and a typed count takes one hash lookup. Metadata enumeration visits the component registry and reads column lengths without scanning entities. No inspection API allocates or requires Clone, Debug or serialization on stored types.
 - Keep presentation sorting in the caller. Metadata is local and opt-in, and the existing application world accessor works before, during and after simulation.
+
+## 0.0.6
+
+- Keep RegistrationError in the application layer and re-export it through the prelude. Hosts can match state and stage without parsing text. Existing EngineError matches and runtime failure handling stay unchanged.
+- Route convenience methods through the checked methods, retaining the existing panic contract for incorrect registration timing. Check lifecycle before installing anything. Registration validates timing only and does not offer transactional plugin execution.

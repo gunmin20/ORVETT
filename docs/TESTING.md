@@ -13,6 +13,7 @@ cargo run -p hello_orvett
 cargo run -p headless
 cargo run -p diagnostics
 cargo run -p inspection
+cargo run -p registration
 ```
 
 On Linux, use `unset DISPLAY WAYLAND_DISPLAY` and `export CARGO_NET_OFFLINE=true` first to reproduce Cloud checks. The hello example should print positions 2, 4 and 6 then stop. The headless example should print `ticks=500 distance=1500` and exit successfully. Logs use stderr.
@@ -40,3 +41,7 @@ On Linux, extract CSV with `grep -E '^(large,|[0-9]+,)' pairs.log > pairs.csv`. 
 The inspection example reports two live entities, then one. Both checkpoints retain two registered component types and one resource. Temporary falls from one instance to zero. Tests cover exhausted generations, slot reuse, repeated churn, resource replacement, independent worlds, non-cloneable values and shutdown.
 
 Run `cargo test --release -p orvett-ecs --lib clustered_pairs -- --ignored --nocapture` separately. Expect 36 rows covering prefix and suffix layouts. Run both manual comparisons with `cargo test --release -p orvett-ecs --lib -- --ignored --test-threads=1`.
+
+## Registration
+
+Run `cargo test -p orvett --test registration` for state transitions, unchanged schedules, release of captured values, and legacy panic behavior. The registration example rejects a late Update system after two ticks. The existing counter continues for three more ticks and prints `ticks=5 count=5`. Its output test runs under the workspace suite.

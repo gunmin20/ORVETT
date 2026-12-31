@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.6 (unreleased)
+
+- Added checked registration for plugins, ordinary systems and fallible systems. RegistrationError exposes the lifecycle state and the requested system stage when applicable.
+- Preserved the existing convenience methods and added a headless example that continues after a rejected registration.
+
 ## 0.0.5 (unreleased)
 
 - Added live entity, component type and resource totals, typed counts and read-only component metadata through the prelude.
