@@ -17,3 +17,7 @@ orvett-window = { workspace = true, optional = true, features = ["native"] }
 
 [features]
 window = ["dep:orvett-window"]
+
+[[example]]
+name = "window"
+required-features = ["window"]
