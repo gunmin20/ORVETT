@@ -1,2 +1,54 @@
-# orvett
+# Orvett Engine
+
+[한국어](README.ko.md) · [Project status](docs/PROJECT_STATUS.md) · [Roadmap](docs/ROADMAP.md)
+
 A lightweight, modular, AI-native game engine written in Rust.
+
+Orvett aims to let people and coding agents build, inspect and test games through the same engine APIs. Local games and simulations must work offline without telemetry, subscriptions or AI services.
+
+## 0.0.1 · Phase 0
+
+The experimental foundation runs headless simulations. It includes a custom generational ECS, typed resources, ordered systems, startup plugins, explicit frame timing, bounded fixed updates and structured lifecycle logs. APIs may change. Rendering, input, physics, networking, procedural generation, an editor and AI inspection tools are planned.
+
+Applications import the `orvett` facade. `orvett-app` owns the schedule, a clock from `orvett-core` and a world from `orvett-ecs`. See [Architecture](docs/ARCHITECTURE.md).
+
+## Run locally
+
+Install [rustup](https://rustup.rs/) and Git. The toolchain file selects stable Rust, rustfmt and Clippy. Once installed, this workspace needs no external crates.
+
+```sh
+git clone https://github.com/gunmin20/orvett.git
+cd orvett
+cargo build --workspace
+cargo test --workspace
+cargo run -p hello_orvett
+cargo run -p headless
+```
+
+Use a checkout containing the foundation. The first example exits at frame 3. The second asserts a distance of 1,500 after 500 ticks. Both work without a display.
+
+## Count simulation ticks
+
+In a workspace binary with `orvett.workspace = true` under `[dependencies]`, use the following main function.
+
+```rust
+use orvett::prelude::*;
+
+fn main() -> Result<(), EngineError> {
+    let mut app = App::default();
+    app.world_mut().insert_resource(0_u64);
+    app.add_system(Stage::FixedUpdate, |world, _| {
+        *world.resource_mut::<u64>().unwrap() += 1;
+    });
+    app.run_ticks(10)?;
+    app.shutdown();
+    assert_eq!(app.world().resource::<u64>(), Some(&10));
+    Ok(())
+}
+```
+
+## Platforms and contributions
+
+Linux x86_64 passed headless checks in Codex Cloud. Windows x86_64 and macOS on Apple Silicon and x86_64 are unverified targets. Android and WebAssembly are future targets.
+
+Read [Contributing](CONTRIBUTING.md), run the [checks](docs/TESTING.md) and submit a focused pull request with tests and documentation. [MIT license](LICENSE).

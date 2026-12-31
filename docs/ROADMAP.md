@@ -1,0 +1,15 @@
+# Roadmap
+
+Versions express intent. No release dates are committed.
+
+| Phase | Scope |
+| --- | --- |
+| 0 · 0.0.x | Headless foundation in 0.0.1. Next add simulation diagnostics and strengthen timing tests. |
+| 1 · 0.1–0.3 | Optional windows and rendering, 2D and 3D cameras, lighting, materials, textures, input, audio, physics, scenes, assets and basic editor |
+| 2 · 0.4–0.5 | Authoritative dedicated servers, prediction, replication, interpolation, diagnostics and latency tests |
+| 3 · 0.6 | Seeded noise, modular generation, wave function collapse, streaming chunks, navigation and validation |
+| 4 · 0.7–0.8 | Editor, scripting, animation, UI, plugin packaging, templates and export |
+| 5 · 0.9 | Local inspection, MCP, commands, gameplay tests, debugging, profiling, snapshots and experimental world branching |
+| 1.0 | Stable API, documentation, benchmarks, platform validation and production examples |
+
+Evaluate winit, wgpu, glam, Rapier, egui, serde, glTF and Lua when their respective features begin. Preserve a headless build with optional integrations.
