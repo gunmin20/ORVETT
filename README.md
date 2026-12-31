@@ -6,15 +6,15 @@ A lightweight, modular, AI-native game engine written in Rust.
 
 Orvett aims to let people and coding agents build, inspect and test games through the same engine APIs. Local games and simulations must work offline without telemetry, subscriptions or AI services.
 
-## 0.0.8 · Phase 0
+## 0.1.0 · Phase 1 · unreleased
 
-The experimental foundation runs headless simulations. It includes a custom generational ECS, typed resources, ordered systems, startup plugins, explicit frame timing, bounded fixed updates and structured lifecycle logs. APIs may change. Rendering, input, physics, networking, procedural generation, an editor and AI inspection tools are planned.
+Orvett runs headless simulations by default and offers an optional desktop window host. It includes a custom generational ECS, typed resources, ordered systems, startup plugins, explicit frame timing, bounded fixed updates and structured lifecycle logs. APIs may change. Rendering, input, physics, networking, procedural generation, an editor and AI inspection tools are planned.
 
 Applications import the `orvett` facade. `orvett-app` owns the schedule, a clock from `orvett-core` and a world from `orvett-ecs`. See [Architecture](docs/ARCHITECTURE.md).
 
 ## Run locally
 
-Install [rustup](https://rustup.rs/) and Git. The toolchain file selects stable Rust, rustfmt and Clippy. Once installed, this workspace needs no external crates.
+Install [rustup](https://rustup.rs/) and Git. The toolchain file selects stable Rust, rustfmt and Clippy. The default engine builds without compiling winit. Cargo may need registry access on a fresh machine, including for optional dependency metadata. See [offline setup](docs/DEVELOPMENT.md).
 
 ```sh
 git clone https://github.com/gunmin20/orvett.git
@@ -27,6 +27,21 @@ cargo run -p diagnostics
 ```
 
 Use a checkout containing the foundation. The first example exits at frame 3. The second asserts a distance of 1,500 after 500 ticks. All three run without a display.
+
+## Open a desktop window
+
+On a desktop, run `cargo run -p orvett --features window --example window`. Close the window to shut down. Append `-- --smoke` for automatic shutdown after three fixed ticks. This milestone creates a blank window and reports client size changes in the terminal. GPU rendering is planned.
+
+With the `window` feature enabled, run the host once from the main thread.
+
+```rust
+use orvett::prelude::*;
+
+fn main() -> Result<(), WindowError> {
+    let mut app = App::default();
+    run_window(&mut app, WindowConfig::default())
+}
+```
 
 ## Count simulation ticks
 
@@ -50,7 +65,7 @@ fn main() -> Result<(), EngineError> {
 
 ## Platforms and contributions
 
-Linux x86_64 passed headless checks in Codex Cloud. Windows x86_64 and macOS on Apple Silicon and x86_64 are unverified targets. Android and WebAssembly are future targets.
+Linux x86_64 passed headless checks and an X11 window smoke test under Xvfb in Codex Cloud. Windows x86_64 and macOS on Apple Silicon and x86_64 are unverified targets. Android and WebAssembly are future targets.
 
 Read [Contributing](CONTRIBUTING.md), run the [checks](docs/TESTING.md) and submit a focused pull request with tests and documentation. [MIT license](LICENSE).
 

@@ -44,3 +44,9 @@
 - Keep integer durations authoritative. Convert nanoseconds to f64 only on request for the display weight. Both numerator and denominator fit exactly because the interval is at most one second.
 - Accept one fixed interval of presentation latency to interpolate using known positions. Avoid predicting future input. The example never writes display coordinates to the simulation.
 - Reuse the existing scenario fixture and default command. Defer a general render API until there is a real backend. The example assumes a single player and a single-threaded host.
+
+## 0.1.0
+
+- Isolate winit 0.30 behind an opt-in feature. Keep event timing and lifecycle logic testable with supplied timestamps. Normal unit tests never initialize the OS event loop.
+- Borrow the app so a rejected host request leaves the world and running simulation accessible. Store client dimensions in physical pixels for a future surface configuration.
+- Use WaitUntil for paced updates independently of redraw. A future renderer will need redraw events and presentation timing. No graphics API is required for the current host.

@@ -1,6 +1,6 @@
 # Runtime architecture
 
-The examples depend only on the public `orvett::prelude`. The facade re-exports three libraries. Only `orvett-app` depends on both lower layers. Core and ECS are independent.
+The examples depend only on the public `orvett::prelude`. The facade re-exports three libraries by default. Its window feature adds orvett-window, which depends on app, core and winit. Only `orvett-app` depends on both lower layers. Core and ECS are independent.
 
 ## One frame
 
@@ -64,3 +64,13 @@ The scenario package shares its integer simulation between the original replay b
 A single-threaded host owns the sample pair outside the world and shares it with the extraction callback using Rc and Cell. After stepping, the host copies the pair and computes the display position without a mutable world reference. Each sample is local to this one-player example. The engine adds only the clock weight.
 
 `alpha = remainder / fixed_delta` is in [0, 1). Display position is `previous + (current - previous) * alpha`. An exact boundary selects the previous position, even on the final frame. Whole ticks dropped by the cap or cancelled on exit do not generate samples. Compare simulations at equal executed tick counts because a capped frame can discard elapsed time.
+
+## Desktop host in 0.1.0
+
+The facade's `window` feature enables `orvett-window/native`. The host borrows a ready App until the event loop returns. It rejects an already running or stopped app and zero initial dimensions before creating OS resources. Use the main thread once per process, as required by winit.
+
+On resume the host creates one window and inserts its actual physical inner size as a WindowSize resource before startup. The host owns this resource and overwrites it on resize. A positive resize preserves the last frame timestamp. Suspension or either dimension reaching zero clears the deadline. Resume or restoration starts a new elapsed-time baseline and preserves the simulation's fractional remainder.
+
+The event loop waits for a deadline instead of polling continuously. At the deadline it passes measured monotonic elapsed time to App::step. The target host cadence defaults to 60 Hz, independent of fixed simulation frequency. Normal close or destruction exits the loop and runs shutdown. System exits and failures also end the loop. Idempotent shutdown prevents duplicate cleanup. WindowError reports validation, event loop, creation and engine errors.
+
+No renderer, swapchain, keyboard or pointer API is attached. The example opens a blank client area on X11. A Wayland compositor may not map a surface until a buffer is presented.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0 (unreleased)
+
+- Added optional desktop window hosting using winit, elapsed-time stepping and a physical WindowSize resource.
+- Added resize, suspend, resume and shutdown tests plus an opt-in window example with automatic exit.
+
 ## 0.0.8 (unreleased)
 
 - Added Clock::interpolation_alpha() for display interpolation from fractional time.

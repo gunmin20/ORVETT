@@ -71,3 +71,18 @@ Tests compare the complete expected trajectory, all 2,048 partitions of twelve t
 Run `cargo test -p scenario --bin presentation` for the five focused tests. The headless binary runs seven frames of 50, 100, 25, 225, 975, 25 and 300 ms at 10 Hz, capped at four ticks per frame. The third frame has no fixed update and displays 1.50 while the player stays at 2. The fifth drops five intervals, executes four and displays 5.50 between 7 and 5. All 12 checkpoints match the reference.
 
 The tests also compare schedules of 48 × 25 ms, 12 × 100 ms and 3 × 400 ms. They verify zero delta, exact boundaries, reverse motion, exit during catch-up and unchanged world counts. The capped schedule supplies an additional 500 ms to account for five dropped intervals.
+
+## Desktop host
+
+After [caching dependencies](DEVELOPMENT.md), keep DISPLAY and WAYLAND_DISPLAY unset for these tests.
+
+```sh
+cargo test --workspace --all-features
+cargo clippy --workspace --all-targets --all-features -- -D warnings
+cargo doc --workspace --all-features --no-deps
+cargo tree -p orvett --no-default-features
+```
+
+The last command should show only local packages. Driver tests inject timestamps to check ordinary resize, zero-size pause, suspension, elapsed time, bounded catch-up, failure and shutdown. Validation tests reject invalid host requests before an OS event loop is created.
+
+For a separate desktop smoke test run `cargo run -p orvett --features window --example window -- --smoke`. Expect one startup and one shutdown after three fixed ticks. On Linux with Xvfb and xauth installed, use `xvfb-run -a cargo run -p orvett --features window --example window -- --smoke`. Run without the smoke argument in a desktop session to verify resize and close. Check that the terminal reports updated physical dimensions and exactly one closed line. Timing and total frame count may vary.
