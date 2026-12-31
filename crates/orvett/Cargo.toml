@@ -32,3 +32,11 @@ required-features = ["render"]
 [[example]]
 name = "triangle"
 required-features = ["render"]
+
+[[example]]
+name = "quad"
+required-features = ["render"]
+
+[[example]]
+name = "multiple_shapes"
+required-features = ["render"]
