@@ -19,6 +19,10 @@ pub mod prelude {
         Clock, EngineConfig, EngineError, FrameDiagnostics, Lifecycle, LifecycleEvent,
     };
     pub use orvett_ecs::{ComponentStats, Entity, InvalidEntity, World, WorldStats};
+    #[cfg(feature = "render")]
+    pub use orvett_render::{RenderError, Scene, render_rgba};
+    #[cfg(feature = "render")]
+    pub use orvett_window::run_rendered;
     #[cfg(feature = "window")]
     pub use orvett_window::{WindowConfig, WindowError, WindowSize, run_window};
 }

@@ -10,14 +10,21 @@ publish = false
 workspace = true
 
 [dependencies]
+png = { workspace = true, optional = true }
+orvett-render = { workspace = true, optional = true, features = ["gpu"] }
 orvett-core.workspace = true
 orvett-ecs.workspace = true
 orvett-app.workspace = true
 orvett-window = { workspace = true, optional = true, features = ["native"] }
 
 [features]
+render = ["window", "orvett-window/render", "dep:orvett-render", "dep:png"]
 window = ["dep:orvett-window"]
 
 [[example]]
 name = "window"
 required-features = ["window"]
+
+[[example]]
+name = "clear_color"
+required-features = ["render"]

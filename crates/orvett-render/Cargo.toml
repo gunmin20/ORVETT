@@ -1,0 +1,17 @@
+[package]
+name = "orvett-render"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+wgpu = { workspace = true, optional = true }
+pollster = { workspace = true, optional = true }
+
+[features]
+gpu = ["dep:wgpu", "dep:pollster"]
