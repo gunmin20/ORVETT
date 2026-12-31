@@ -2,26 +2,37 @@
 use super::{Column, Entity, PairPlan, World, pair_iter};
 use std::{hint::black_box, time::Instant};
 
+#[derive(Clone, Copy)]
+enum Layout {
+    Spread,
+    Prefix,
+    Suffix,
+}
+
 struct Fixture {
     world: World,
     ids: Vec<Entity>,
 }
 
 impl Fixture {
-    fn new(large: usize, small: usize, common: usize) -> Self {
+    fn new(large: usize, small: usize, common: usize, layout: Layout) -> Self {
         assert!(common <= small && small <= large);
         let mut world = World::default();
         world.register::<u64>();
         world.register::<i64>();
         let mut ids = Vec::new();
-        // Spread the smaller column over the full key range. Nonmatches
-        // occupy their own slots between keys of the larger column.
         for i in 0..large {
             let e = world.spawn();
             ids.push(e);
             world.insert(e, i as u64).unwrap();
-            let j = i * small / large;
-            if (i + 1) * small / large != j {
+            // Count smaller keys assigned through the first n larger keys.
+            let through = |n: usize| match layout {
+                Layout::Spread => n * small / large,
+                Layout::Prefix => n.min(small),
+                Layout::Suffix => n.saturating_sub(large - small),
+            };
+            let j = through(i);
+            if through(i + 1) != j {
                 let other = if (j + 1) * common / small != j * common / small {
                     e
                 } else {
@@ -73,7 +84,9 @@ fn unequal_and_disjoint_columns_match_direct_access() {
     for large in [1, 7, 64, 513] {
         for small in [0, 1, large / 4, large / 2, large - 1, large] {
             for common in [0, small / 2, small] {
-                Fixture::new(large, small, common).verify(large, small, common);
+                for layout in [Layout::Spread, Layout::Prefix, Layout::Suffix] {
+                    Fixture::new(large, small, common, layout).verify(large, small, common);
+                }
             }
         }
     }
@@ -82,8 +95,8 @@ fn unequal_and_disjoint_columns_match_direct_access() {
 const WARMUPS: usize = 5;
 const SAMPLES: usize = 31;
 
-fn compare(large: usize, small: usize, common: usize) {
-    let fixture = Fixture::new(large, small, common);
+fn compare(large: usize, small: usize, common: usize, layout: Layout) {
+    let fixture = Fixture::new(large, small, common, layout);
     let expected = fixture.verify(large, small, common);
     let (a, b) = fixture.columns();
     let mut times = [[0u128; SAMPLES]; 2];
@@ -131,7 +144,7 @@ fn compare_pairs() {
             large,
         ] {
             for common in [0, small / 2, small] {
-                compare(large, small, common);
+                compare(large, small, common, Layout::Spread);
             }
         }
     }
@@ -145,5 +158,19 @@ fn selection_is_symmetric_at_quarter_boundary() {
         assert_eq!(PairPlan::select(threshold, large), PairPlan::Merge);
         assert_eq!(PairPlan::select(large, threshold - 1), PairPlan::ProbeLeft);
         assert_eq!(PairPlan::select(threshold - 1, large), PairPlan::ProbeRight);
+    }
+}
+
+#[test]
+#[ignore = "manual release measurements"]
+fn clustered_pairs() {
+    println!("\nlayout,large,small,common,probe_ns,probe_p95_ns,merge_ns,merge_p95_ns");
+    for (label, layout) in [("prefix", Layout::Prefix), ("suffix", Layout::Suffix)] {
+        for small in [100, 1000, 1250, 2500, 5000, 9999] {
+            for common in [0, small / 2, small] {
+                print!("{label},");
+                compare(10_000, small, common, layout);
+            }
+        }
     }
 }
