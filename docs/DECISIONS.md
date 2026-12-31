@@ -32,3 +32,9 @@
 
 - Keep RegistrationError in the application layer and re-export it through the prelude. Hosts can match state and stage without parsing text. Existing EngineError matches and runtime failure handling stay unchanged.
 - Route convenience methods through the checked methods, retaining the existing panic contract for incorrect registration timing. Check lifecycle before installing anything. Registration validates timing only and does not offer transactional plugin execution.
+
+## 0.0.7
+
+- Keep replay logic local to the scenario example. A single integer motion model provides insufficient evidence for a general serialization or replay API.
+- Restrict input to twelve signed 32-bit impulses. Signed 64-bit state accommodates even twelve extreme impulses and their accumulated displacement. Record every tick so temporary divergence is visible even if the final states agree.
+- Validate the input file before registration. This prevents malformed input from leaving a partially configured example while preserving the existing nontransactional plugin contract.

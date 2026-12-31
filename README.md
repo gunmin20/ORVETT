@@ -6,7 +6,7 @@ A lightweight, modular, AI-native game engine written in Rust.
 
 Orvett aims to let people and coding agents build, inspect and test games through the same engine APIs. Local games and simulations must work offline without telemetry, subscriptions or AI services.
 
-## 0.0.6 · Phase 0
+## 0.0.7 · Phase 0
 
 The experimental foundation runs headless simulations. It includes a custom generational ECS, typed resources, ordered systems, startup plugins, explicit frame timing, bounded fixed updates and structured lifecycle logs. APIs may change. Rendering, input, physics, networking, procedural generation, an editor and AI inspection tools are planned.
 
@@ -86,3 +86,9 @@ The totals include registered component types and current resources. For a speci
 Run `cargo run -p registration` to see an app reject a late reset and continue counting. When configuration timing depends on external input, use `try_add_plugin`, `try_add_system` or `try_add_fallible_system`. Each returns `Result<&mut App, RegistrationError>`. Only Ready accepts registration. Running and Stopped return the current state and, for systems, the requested stage.
 
 The existing `add_*` methods still panic on late registration. A system accepted by `try_add_fallible_system` can later return an execution error, reported through `EngineError::Systems`.
+
+## Replay a headless scenario
+
+Run `cargo run -p scenario` to verify all 12 position and velocity checkpoints across independent apps. The demo then changes one input and confirms the first difference at tick 7.
+
+To compare your own file, copy [inputs.txt](examples/scenario/inputs.txt), edit it and run `cargo run -p scenario -- candidate.txt`. Each line contains a tick from 1 to 12 and a signed velocity change, separated by whitespace. Use increasing ticks. Missing ticks add zero. The candidate is compared with the embedded baseline. Exit codes are 0 for a match, 2 for divergence and 1 for an input error. See [Testing](docs/TESTING.md) for details.

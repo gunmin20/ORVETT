@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.7 (unreleased)
+
+- Added a headless integer scenario with tick-indexed text inputs, per-tick checkpoints, first-divergence reporting and candidate file comparisons.
+- Tested batch boundaries, fractional stepping, early exit and rejected registration. The public engine API is unchanged.
+
 ## 0.0.6 (unreleased)
 
 - Added checked registration for plugins, ordinary systems and fallible systems. RegistrationError exposes the lifecycle state and the requested system stage when applicable.

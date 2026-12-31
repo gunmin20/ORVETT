@@ -50,3 +50,9 @@ The APIs require only a shared borrow. They neither inspect values nor schedule 
 The first start, step or run_ticks call closes registration, including run_ticks(0). Shutdown before startup also closes it. Rejection happens before invoking a builder or storing a callback. The rejected argument is dropped. No lifecycle event is emitted and existing schedules, world and clock stay intact. Earlier successful registrations in a chain remain effective.
 
 Successful registration returns a mutable app reference for chaining. Plugin::build still executes user code synchronously. The registration check cannot catch plugin panics or undo plugin side effects. A fallible system reports errors at execution through EngineError::Systems.
+
+## Headless scenario in 0.0.7
+
+The scenario example uses the public prelude and creates a new App and World for each run. It validates the entire input before creating apps. At each one-based fixed tick a movement system adds the signed input to velocity, then adds velocity to position. Both start at zero. A second fixed system records the tick, position and velocity after movement. The first system requests exit on tick 12. The second still runs because exit completes the current stage.
+
+Comparison uses all 12 ordered checkpoints. It excludes process-local entity handles, frame counts and wall time. Different frame partitions may yield identical tick histories when no ticks are dropped. The example has no world restore or input networking and makes no cross-platform physics guarantee.

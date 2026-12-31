@@ -14,6 +14,7 @@ cargo run -p headless
 cargo run -p diagnostics
 cargo run -p inspection
 cargo run -p registration
+cargo run -p scenario
 ```
 
 On Linux, use `unset DISPLAY WAYLAND_DISPLAY` and `export CARGO_NET_OFFLINE=true` first to reproduce Cloud checks. The hello example should print positions 2, 4 and 6 then stop. The headless example should print `ticks=500 distance=1500` and exit successfully. Logs use stderr.
@@ -45,3 +46,21 @@ Run `cargo test --release -p orvett-ecs --lib clustered_pairs -- --ignored --noc
 ## Registration
 
 Run `cargo test -p orvett --test registration` for state transitions, unchanged schedules, release of captured values, and legacy panic behavior. The registration example rejects a late Update system after two ticks. The existing counter continues for three more ticks and prints `ticks=5 count=5`. Its output test runs under the workspace suite.
+
+## Reproducible scenario
+
+Run from the workspace root with no graphics service.
+
+```sh
+cargo test -p orvett --test batches
+cargo test -p scenario
+cargo test --release -p scenario
+cargo run -p scenario
+cargo run -p scenario -- examples/scenario/inputs.txt
+```
+
+The no-argument demo succeeds when the baseline matches across batches and the intentionally changed input first diverges at tick 7. The expected (position, velocity) is (7, -2) and the changed state is (8, -1). Supplying a candidate enables strict comparison. The last command above exits 0. Running `cargo run -p scenario -- examples/scenario/changed.txt` intentionally exits 2. An unreadable or malformed file or extra argument exits 1.
+
+Use a UTF-8 file with one tick and one i32 velocity change per nonempty row. Comments begin with #. Ticks must increase strictly within 1–12. Empty files apply no impulses. The baseline is compiled from inputs.txt, so edit a separate copy for experiments.
+
+Tests compare the complete expected trajectory, all 2,048 partitions of twelve ticks into positive batches, and six elapsed-time frames including fractional carry and catch-up. Additional cases exercise zero-sized batches, changes at each tick, extreme inputs, temporary divergence with reconvergence, and repeat runs in separate processes. Mixed manual and batch stepping, early exit and registration rejection are covered by the application integration tests.
