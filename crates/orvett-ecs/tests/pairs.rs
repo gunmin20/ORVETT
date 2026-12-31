@@ -1,0 +1,60 @@
+use orvett_ecs::World;
+
+#[test]
+fn pair_queries_keep_slot_order_and_types_after_reuse() {
+    let mut world = World::default();
+    let mut entities: Vec<_> = (0..101).map(|_| world.spawn()).collect();
+    for (i, &e) in entities.iter().enumerate() {
+        world.insert(e, i).unwrap();
+        world.insert(e, true).unwrap();
+    }
+    // Refill recycled slots in reverse order with different component sets.
+    for &e in &entities {
+        assert!(world.despawn(e));
+    }
+    for (i, e) in entities.iter_mut().enumerate().rev() {
+        *e = world.spawn();
+        if i % 3 != 0 {
+            world.insert(*e, i).unwrap();
+        }
+        if i % 10 == 0 {
+            world.insert(*e, false).unwrap();
+        }
+    }
+    let expected: Vec<_> = entities
+        .iter()
+        .copied()
+        .enumerate()
+        .filter(|(i, _)| i % 3 != 0 && i % 10 == 0)
+        .map(|(i, e)| (e, i, false))
+        .collect();
+    assert_eq!(
+        world
+            .query_pair::<usize, bool>()
+            .map(|(e, &i, &b)| (e, i, b))
+            .collect::<Vec<_>>(),
+        expected
+    );
+    assert_eq!(
+        world
+            .query_pair::<bool, usize>()
+            .map(|(e, &b, &i)| (e, i, b))
+            .collect::<Vec<_>>(),
+        expected
+    );
+}
+
+#[test]
+fn absent_empty_and_same_type_columns() {
+    let mut w = World::default();
+    let e = w.spawn();
+    w.insert(e, 42).unwrap();
+    assert_eq!(w.query_pair::<i32, bool>().count(), 0);
+    assert_eq!(w.query_pair::<bool, i32>().count(), 0);
+    w.register::<bool>();
+    assert_eq!(w.query_pair::<i32, bool>().count(), 0);
+    assert_eq!(
+        w.query_pair::<i32, i32>().collect::<Vec<_>>(),
+        [(e, &42, &42)]
+    );
+}
