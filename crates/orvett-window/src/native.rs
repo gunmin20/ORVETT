@@ -75,8 +75,8 @@ impl From<PhysicalSize<u32>> for WindowSize {
 }
 
 /// Run one desktop window on the main thread, once per process.
-/// Returns the stopped app for inspection. The host owns the WindowSize resource.
-pub fn run_window(app: App, config: WindowConfig) -> Result<App, WindowError> {
+/// Borrows the app, leaving its world available for inspection. The host owns the WindowSize resource.
+pub fn run_window(app: &mut App, config: WindowConfig) -> Result<(), WindowError> {
     if app.state() != Lifecycle::Ready {
         return Err(WindowError::NotReady(app.state()));
     }
@@ -98,18 +98,18 @@ pub fn run_window(app: App, config: WindowConfig) -> Result<App, WindowError> {
         return Err(error);
     }
     result.map_err(WindowError::EventLoop)?;
-    Ok(host.driver.app)
+    Ok(())
 }
 
-struct Host {
-    driver: Driver,
+struct Host<'a> {
+    driver: Driver<'a>,
     interval: Duration,
     config: WindowConfig,
     window: Option<Window>,
     error: Option<WindowError>,
 }
 
-impl Host {
+impl Host<'_> {
     fn handle(&mut self, events: &ActiveEventLoop, result: Result<Lifecycle, EngineError>) {
         match result {
             Ok(Lifecycle::Running) => (),
@@ -122,7 +122,7 @@ impl Host {
     }
 }
 
-impl ApplicationHandler for Host {
+impl ApplicationHandler for Host<'_> {
     fn resumed(&mut self, events: &ActiveEventLoop) {
         if events.exiting() {
             return;
@@ -177,5 +177,45 @@ impl ApplicationHandler for Host {
         } else {
             events.set_control_flow(ControlFlow::WaitUntil(deadline));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reject_invalid_size_before_event_loop_creation() {
+        let mut app = App::default();
+        let config = WindowConfig {
+            size: WindowSize {
+                width: 0,
+                height: 400,
+            },
+            ..Default::default()
+        };
+        assert!(matches!(
+            run_window(&mut app, config),
+            Err(WindowError::InvalidSize)
+        ));
+        assert_eq!(app.state(), Lifecycle::Ready);
+        assert!(app.world().resource::<WindowSize>().is_none());
+    }
+
+    #[test]
+    fn reject_running_app_without_interrupting_it() {
+        let mut app = App::default();
+        app.set_logger(|_| {}).run_ticks(1).unwrap();
+        assert!(matches!(
+            run_window(&mut app, WindowConfig::default()),
+            Err(WindowError::NotReady(Lifecycle::Running))
+        ));
+        app.run_ticks(1).unwrap();
+        assert_eq!(app.clock().tick(), 2);
+        app.shutdown().unwrap();
+        assert!(matches!(
+            run_window(&mut app, WindowConfig::default()),
+            Err(WindowError::NotReady(Lifecycle::Stopped))
+        ));
     }
 }

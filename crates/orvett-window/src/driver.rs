@@ -4,14 +4,14 @@ use orvett_core::{EngineError, Lifecycle};
 use std::time::{Duration, Instant};
 
 /// Desktop callbacks supply timestamps explicitly so tests need no event loop.
-pub(super) struct Driver {
-    pub app: App,
+pub(super) struct Driver<'a> {
+    pub app: &'a mut App,
     resumed: bool,
     last: Option<Instant>,
 }
 
-impl Driver {
-    pub fn new(app: App) -> Self {
+impl<'a> Driver<'a> {
+    pub fn new(app: &'a mut App) -> Self {
         Self {
             app,
             resumed: false,
@@ -72,7 +72,7 @@ mod tests {
         height: 600,
     };
 
-    fn host() -> Driver {
+    fn configured_app() -> App {
         let mut app = App::new(EngineConfig::new(10, 2).unwrap());
         app.set_logger(|_| {})
             .add_system(Stage::Startup, |w, _| {
@@ -82,12 +82,13 @@ mod tests {
             .add_system(Stage::Shutdown, |w, _| {
                 *w.resource_mut::<u32>().unwrap() += 1
             });
-        Driver::new(app)
+        app
     }
 
     #[test]
     fn resize_keeps_elapsed_time_and_publishes_physical_size() {
-        let mut h = host();
+        let mut app = configured_app();
+        let mut h = Driver::new(&mut app);
         let t = Instant::now();
         h.resume(SIZE, t).unwrap();
         let size = WindowSize {
@@ -108,7 +109,8 @@ mod tests {
 
     #[test]
     fn pause_excludes_inactive_time_but_preserves_remainder() {
-        let mut h = host();
+        let mut app = configured_app();
+        let mut h = Driver::new(&mut app);
         let t = Instant::now();
         h.resume(SIZE, t).unwrap();
         h.advance(t + Duration::from_millis(50)).unwrap();
@@ -132,7 +134,8 @@ mod tests {
 
     #[test]
     fn close_is_idempotent_and_stops_advancement() {
-        let mut h = host();
+        let mut app = configured_app();
+        let mut h = Driver::new(&mut app);
         let t = Instant::now();
         h.resume(SIZE, t).unwrap();
         h.close().unwrap();
@@ -144,7 +147,8 @@ mod tests {
 
     #[test]
     fn system_failure_propagates_after_cleanup() {
-        let mut h = host();
+        let mut app = configured_app();
+        let mut h = Driver::new(&mut app);
         h.app
             .add_fallible_system(Stage::Update, |_, _| Err("update failed"));
         let t = Instant::now();

@@ -24,10 +24,10 @@ fn main() -> Result<(), WindowError> {
     .add_system(Stage::Shutdown, |_, ctx| {
         println!("closed ticks={}", ctx.clock.tick());
     });
-    let stopped = run_window(app, WindowConfig::default())?;
-    assert_eq!(stopped.state(), Lifecycle::Stopped);
+    run_window(&mut app, WindowConfig::default())?;
+    assert_eq!(app.state(), Lifecycle::Stopped);
     if smoke {
-        assert_eq!(stopped.clock().tick(), 3);
+        assert_eq!(app.clock().tick(), 3);
     }
     Ok(())
 }
