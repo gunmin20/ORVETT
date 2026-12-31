@@ -39,7 +39,7 @@ fn main() -> Result<(), EngineError> {
         *world.resource_mut::<u64>().unwrap() += 1;
     });
     app.run_ticks(10)?;
-    app.shutdown();
+    app.shutdown()?;
     assert_eq!(app.world().resource::<u64>(), Some(&10));
     Ok(())
 }

@@ -15,7 +15,7 @@ fn main() -> Result<(), EngineError> {
         }
     });
     app.run_ticks(500)?;
-    app.shutdown();
+    app.shutdown()?;
     let distance = app.world().get::<Distance>(runner).unwrap().0;
     assert_eq!(app.clock().tick(), 500);
     assert_eq!(distance, 1500);

@@ -1,11 +1,28 @@
 //! Simulation time and engine lifecycle shared by application hosts.
 use std::{fmt, time::Duration};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stage {
+    Startup,
+    FixedUpdate,
+    Update,
+    Shutdown,
+}
+
+/// Index is zero-based within the stage, including infallible systems.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SystemFailure {
+    pub stage: Stage,
+    pub index: usize,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EngineError {
     InvalidFrequency,
     InvalidStepLimit,
     Stopped,
+    Systems(Vec<SystemFailure>),
 }
 
 impl fmt::Display for EngineError {
@@ -13,6 +30,13 @@ impl fmt::Display for EngineError {
         f.write_str(match self {
             Self::InvalidFrequency => "fixed frequency must be between 1 and 1,000,000,000 Hz",
             Self::InvalidStepLimit => "at least one fixed step per frame is required",
+            Self::Systems(errors) => {
+                f.write_str("system failure")?;
+                for error in errors {
+                    write!(f, " [{:?} #{}] {}", error.stage, error.index, error.message)?;
+                }
+                return Ok(());
+            }
             Self::Stopped => "application has stopped",
         })
     }

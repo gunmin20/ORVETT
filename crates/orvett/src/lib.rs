@@ -8,13 +8,13 @@
 //!     *world.resource_mut::<u64>().unwrap() += 1;
 //! });
 //! app.run_ticks(10)?;
-//! app.shutdown();
+//! app.shutdown()?;
 //! assert_eq!(app.world().resource::<u64>(), Some(&10));
 //! # Ok::<(), EngineError>(())
 //! ```
 
 pub mod prelude {
-    pub use orvett_app::{App, Context, Plugin, Stage};
+    pub use orvett_app::{App, Context, Plugin, Stage, SystemFailure};
     pub use orvett_core::{
         Clock, EngineConfig, EngineError, FrameDiagnostics, Lifecycle, LifecycleEvent,
     };

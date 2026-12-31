@@ -26,8 +26,8 @@ fn repeated_headless_runs() {
         assert_eq!(app.start(), Ok(Lifecycle::Running));
         app.run_ticks(30).unwrap();
         app.run_ticks(70).unwrap();
-        app.shutdown();
-        app.shutdown();
+        app.shutdown().unwrap();
+        app.shutdown().unwrap();
         assert_eq!(app.world().resource::<u64>(), Some(&100));
         assert_eq!(app.step(Duration::ZERO), Err(EngineError::Stopped));
         assert_eq!(
@@ -60,7 +60,7 @@ fn stage_order_and_exit_during_catch_up() {
     app.step(Duration::ZERO).unwrap();
     app.step(Duration::from_millis(200)).unwrap();
     assert_eq!(app.step(Duration::MAX), Ok(Lifecycle::Stopped));
-    app.shutdown();
+    app.shutdown().unwrap();
     assert_eq!(app.world().resource::<String>().unwrap(), "SUABABUABX");
     assert_eq!(app.clock().tick(), 3);
 }
@@ -84,6 +84,6 @@ fn stop_before_start() {
     let mut app = App::default();
     app.set_logger(|_| {})
         .add_system(Stage::Shutdown, |_, _| panic!());
-    app.shutdown();
+    app.shutdown().unwrap();
     assert_eq!(app.start(), Err(EngineError::Stopped));
 }

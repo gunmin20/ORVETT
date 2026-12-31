@@ -27,7 +27,7 @@ fn shutdown_observes_cancelled_steps_separately_from_dropped_backlog() {
     };
     assert_eq!(app.world().resource::<FrameDiagnostics>(), Some(&expected));
     assert_eq!(app.clock().remainder(), Duration::from_millis(25));
-    app.shutdown();
+    app.shutdown().unwrap();
     assert_eq!(app.run_ticks(1), Err(EngineError::Stopped));
     assert_eq!(app.clock().diagnostics(), expected);
 }
@@ -54,7 +54,7 @@ fn explicit_batches_do_not_lose_ticks_or_inherit_drops() {
     app.run_ticks(500).unwrap();
     assert_eq!((app.clock().frame(), app.clock().tick()), (501, 501));
     assert_eq!(app.clock().remainder(), Duration::from_millis(45));
-    app.shutdown();
+    app.shutdown().unwrap();
     assert_eq!(app.clock().diagnostics().cancelled, 0);
 }
 
