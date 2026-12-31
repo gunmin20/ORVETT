@@ -76,3 +76,25 @@ fn equal_length_columns_can_have_different_keys() {
     assert_eq!(pairs.next(), None);
     assert_eq!(world.query_pair::<bool, usize>().count(), 2);
 }
+
+#[test]
+fn every_five_entity_subset_matches_direct_lookup() {
+    for a in 0..32 {
+        for b in 0..32 {
+            let mut world = World::default();
+            let ids: Vec<_> = (0..5).map(|_| world.spawn()).collect();
+            for (i, &e) in ids.iter().enumerate() {
+                if a & (1 << i) != 0 {
+                    world.insert(e, i).unwrap();
+                }
+                if b & (1 << i) != 0 {
+                    world.insert(e, -(i as i32)).unwrap();
+                }
+            }
+            let expected = ids
+                .iter()
+                .filter_map(|&e| Some((e, world.get::<usize>(e)?, world.get::<i32>(e)?)));
+            assert!(world.query_pair::<usize, i32>().eq(expected), "a={a} b={b}");
+        }
+    }
+}
