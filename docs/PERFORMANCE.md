@@ -61,3 +61,9 @@ Selected medians of three run medians in microseconds per traversal, rounded to 
 Merge had a lower median in all three runs for each of the 30 layouts at or above 25%. At 10% and 12.5% the winner depended on size. The conservative 25% rule leaves some larger cases on the slower plan. Recheck on other CPUs, smaller worlds and clustered keys before generalizing.
 
 At revision `9c0ffcc`, three separate runs of the full release ecs_bench binary showed process VmHWM values of 2,764, 2,872 and 2,908 KiB, sampled from Linux procfs roughly every 10 ms. This covers the whole benchmark process and cannot isolate iterator memory. Both strategies stream results without materializing an intersection.
+
+## Clustered pair follow-up in 0.0.5
+
+Revision `629472b` repeated the 0.0.4 release comparison on Debian 13, Linux 6.18.64 x86_64, Xeon Platinum 8573C, Rust and Cargo 1.101.0. In each of [three](benchmarks/clustered-1.csv) [independent](benchmarks/clustered-2.csv) [runs](benchmarks/clustered-3.csv), the smaller keys occupy a contiguous group at the start or end of 10,000 larger-column entries. Nonmatches use adjacent extra slots. The same five warmups and 31 samples cover six sizes and three overlaps in both placements.
+
+At 100 shared entries, median probe/merge times across runs were 2.250/0.743 µs at the start and 4.539/35.797 µs at the end. The merge can finish early when it exhausts the smaller stream. At 1,000 and 1,250 smaller entries merge won across both placements here, while earlier 0.0.4 results at a smaller world size favored probing at those ratios. At or above 25% merge won all 18 clustered cases in every run. Retain the current rule pending validation across additional world sizes and CPUs.
