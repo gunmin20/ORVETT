@@ -1,7 +1,8 @@
 # Project status
 
-**0.0.8 · Phase 0 · unreleased**. Public APIs remain experimental. The presentation milestone builds on the headless foundation and diagnostics. Four engine libraries and eight example binaries run offline with no external crates.
+**0.1.0 · Phase 1 · unreleased**. Five engine libraries, eight headless binaries and one optional window example. The default facade uses only local crates. A fresh Cargo cache needs [registry preparation](DEVELOPMENT.md) for optional dependency resolution.
 
+- The window feature enables winit 0.30.13 through orvett-window. The desktop host publishes physical size, supplies elapsed time and handles pause, resume and shutdown. Rendering is pending.
 - Core tracks frame time, tick count and fractional carry. FrameDiagnostics reports due, executed, dropped, pending and cancelled steps.
 - App owns lifecycle logging, plugins and four serial schedules. Fallible systems return errors through the host after cleanup. Checked registration returns RegistrationError after configuration closes. Existing convenience methods still panic on late registration.
 - ECS provides world-scoped generational handles, typed component storage, queries and resources. Pair queries merge when the smaller column holds at least 25% as many entries as the larger. Otherwise they scan the smaller column. See [Architecture](ARCHITECTURE.md) and [Decisions](DECISIONS.md).
@@ -9,7 +10,9 @@
 
 ## Validation
 
-Linux x86_64 in Codex Cloud, rustc and Cargo 1.101.0, code revision `6ccbc1d`. All six [Cargo checks](TESTING.md) passed offline with DISPLAY and WAYLAND_DISPLAY unset. All 65 ordinary tests passed, including 31 unit tests, 33 integration tests and one doctest. Both opt-in timing tests passed separately in release mode. All 16 scenario package tests also passed in release mode. Pair tests compare 1,024 component membership combinations against direct lookup.
+Linux x86_64 in Codex Cloud, rustc and Cargo 1.101.0, code revision `691c8d7`. All six [Cargo checks](TESTING.md) passed offline with DISPLAY and WAYLAND_DISPLAY unset. After caching dependencies, 69 default tests and 71 all-feature tests passed in overlapping suites. Clippy and rustdoc also passed with all features. Both opt-in timing tests passed separately in release mode. All 16 scenario package tests also passed in release mode. Pair tests compare 1,024 component membership combinations against direct lookup.
+
+The Xvfb smoke test opened a 960×540 X11 window and exited at tick 3. A separate process verified a mapped window, resized it to 640×360, checked terminal output and sent WM_DELETE_WINDOW. Shutdown ran exactly once. Without display variables the native example returned an event loop error and exit code 1. Native Wayland remains unverified and a compositor may require a presented buffer before showing the window.
 
 Hello exited at frame 3 with x = 6. Headless verified 500 ticks and distance 1,500. Diagnostics verified nine due ticks, two executed, five dropped, two cancelled and 25 ms carried forward. Inspection verified that two entities became one while two registered component types and one resource remained. Registration rejected an Update system at tick 2 and verified the counter reached 5 at tick 5.
 
@@ -27,6 +30,6 @@ The query rule is conservative for larger columns at 10–12.5% density. Measure
 
 Accepted plugins run synchronously and can still panic. Checked registration guards lifecycle state only. A sequence of registrations does not roll back earlier successes.
 
-**Recommended next milestone — Phase 1, optional window host.** Introduce a minimal winit integration in a separate crate when implementation starts. Map elapsed time to App::step, handle close and resize, and test event handling headlessly. Keep OS window creation opt-in and run a separate graphical smoke test when a display is available. Defer GPU rendering until the window lifecycle works.
+**Recommended next milestone — Phase 1, optional GPU surface.** Integrate wgpu behind a separate feature and provide a minimal clear-color example. Keep native window handles in the host, process redraw requests, skip zero sizes and handle surface reconfiguration. Keep default tests independent of a display or adapter. Validate graphics separately and record the actual backend and adapter.
 
-Validate Windows and macOS when hosts are available. Keep window and rendering dependencies optional in Phase 1. See the [roadmap](ROADMAP.md).
+Validate Windows and macOS when hosts are available. See the [roadmap](ROADMAP.md).
