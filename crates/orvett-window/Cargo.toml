@@ -10,9 +10,13 @@ publish = false
 workspace = true
 
 [dependencies]
-orvett-core.workspace = true
-orvett-app.workspace = true
+orvett-core = {workspace = true, optional = true}
+orvett-app = {workspace = true, optional = true}
 winit = { workspace = true, optional = true }
 
 [features]
-native = ["dep:winit"]
+native = ["dep:winit", "dep:orvett-core", "dep:orvett-app"]
+
+[dev-dependencies]
+orvett-core.workspace = true
+orvett-app.workspace = true
