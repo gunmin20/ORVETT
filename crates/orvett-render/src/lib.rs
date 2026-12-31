@@ -1,8 +1,10 @@
 //! 2D geometry with optional GPU rendering.
 mod camera;
+mod texture;
 pub use camera::{Camera2D, CameraError, Transform2D};
 pub use glam::{Mat4, Vec2};
 use orvett_ecs::{Entity, World};
+pub use texture::{Filter, Texture, TextureError, TexturedQuad};
 
 /// Clip-space XY position and linear RGB color.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -87,6 +89,7 @@ pub struct Scene {
     pub background: [f64; 3],
     pub camera: Option<Camera2D>,
     pub meshes: Vec<Mesh>,
+    pub quads: Vec<TexturedQuad>,
 }
 
 impl Scene {
@@ -109,6 +112,7 @@ impl Scene {
             background,
             camera: None,
             meshes: Vec::new(),
+            quads: Vec::new(),
         }
     }
     pub fn triangle() -> Self {
