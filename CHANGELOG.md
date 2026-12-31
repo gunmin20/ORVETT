@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5 (unreleased)
+
+- Added injectable input, action bindings and interactive_shapes.
+
 ## 0.1.4 (unreleased)
 
 - Added Transform2D, Camera2D and aspect-correct ECS mesh rendering. See [2D rendering](docs/RENDERING.md).

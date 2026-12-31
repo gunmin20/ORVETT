@@ -1,6 +1,6 @@
 # Project status
 
-**0.1.4 · Phase 1 · unreleased**. Six engine libraries and optional graphics examples. The default facade uses only local crates. A fresh Cargo cache needs [registry preparation](DEVELOPMENT.md) for optional dependency resolution.
+**0.1.5 · Phase 1 · unreleased**. Seven engine libraries and optional graphics examples. The default facade uses only local crates. A fresh Cargo cache needs [registry preparation](DEVELOPMENT.md) for optional dependency resolution.
 
 - The window feature enables winit 0.30.13 through orvett-window. The desktop host publishes physical size, supplies elapsed time and handles pause, resume and shutdown. The render feature adds wgpu presentation and offscreen readback.
 - Static scenes support indexed triangles, linear RGB vertex colors and ordered opaque drawing. The desktop host reuses the pipeline and GPU buffers across redraws and resizes. Offscreen capture supports RGBA readback and PNG export.
@@ -11,7 +11,10 @@
 
 - 0.1.4 — Added Transform2D, Camera2D and aspect-correct ECS mesh rendering. See [2D rendering](RENDERING.md).
 
+- 0.1.5 — Added injectable input, action bindings and interactive_shapes.
+
 ## Validation
+0.1.5 passed keyboard, mouse and interactive shapes Xvfb smoke tests. Synthetic X11 D and wheel inputs changed 337 and 579 sampled pixels respectively. Escape stopped the app after resize.
 The 0.1.4 projection regression moves a square eight ticks and checks visible bounds at 960×540, 640×480, 1024×1024 and 3440×1440. All passed within one pixel. Both examples passed Xvfb smoke runs.
 
 0.1.3 used the Vulkan CPU adapter llvmpipe (LLVM 19.1.7, 256 bits), Mesa 25.0.7 lavapipe. All four opt-in GPU tests passed. Two overlapping indexed rectangles were checked across 5,280 pixels plus a background sample. The EGL regression script verified that an unavailable EGL vendor does not prevent Vulkan rendering and that missing drivers return an adapter error with status 1.
@@ -51,6 +54,6 @@ Accepted plugins run synchronously and can still panic. Checked registration gua
 
 Meshes have static geometry and dynamic transforms. Only camera-free scenes stretch with the window. Offscreen capture blocks and recreates the device. Linux rendering requires Vulkan. Surface loss, timeout, OS minimization, device exhaustion and suspend/resume have not been induced on a physical desktop. Zero dimensions are covered by unit tests.
 
-**Recommended next milestone** 0.1.5 keyboard, mouse and injectable actions.
+**Recommended next milestone** 0.1.6 RGBA textures and filtering.
 
 Validate Windows and macOS when hosts are available. See the [roadmap](ROADMAP.md).
