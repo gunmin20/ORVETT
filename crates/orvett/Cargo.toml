@@ -28,3 +28,7 @@ required-features = ["window"]
 [[example]]
 name = "clear_color"
 required-features = ["render"]
+
+[[example]]
+name = "triangle"
+required-features = ["render"]

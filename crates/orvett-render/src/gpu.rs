@@ -15,6 +15,7 @@ struct Gpu {
     device: Device,
     queue: Queue,
     clear: Color,
+    pipeline: Option<RenderPipeline>,
 }
 
 impl Gpu {
@@ -46,16 +47,69 @@ impl Gpu {
             Self {
                 device,
                 queue,
+                pipeline: None,
                 clear: Color { r, g, b, a: 1. },
             },
             adapter,
         ))
     }
 
+    fn prepare(&mut self, scene: &Scene, format: TextureFormat) -> Result<(), RenderError> {
+        if scene.triangle {
+            self.pipeline = Some(Self::pipeline(
+                &self.device,
+                format,
+                include_str!("triangle.wgsl"),
+            )?);
+        }
+        Ok(())
+    }
+
+    fn pipeline(
+        device: &Device,
+        format: TextureFormat,
+        source: &str,
+    ) -> Result<RenderPipeline, RenderError> {
+        device.push_error_scope(ErrorFilter::Validation);
+        let module = device.create_shader_module(ShaderModuleDescriptor {
+            label: Some("Orvett color"),
+            source: ShaderSource::Wgsl(source.into()),
+        });
+        if let Some(e) = pollster::block_on(device.pop_error_scope()) {
+            return Err(RenderError(format!("WGSL validation failed: {e}")));
+        }
+        device.push_error_scope(ErrorFilter::Validation);
+        let pipeline = device.create_render_pipeline(&RenderPipelineDescriptor {
+            label: Some("Orvett color"),
+            layout: None,
+            vertex: VertexState {
+                module: &module,
+                entry_point: Some("vs_main"),
+                compilation_options: Default::default(),
+                buffers: &[],
+            },
+            fragment: Some(FragmentState {
+                module: &module,
+                entry_point: Some("fs_main"),
+                compilation_options: Default::default(),
+                targets: &[Some(format.into())],
+            }),
+            primitive: Default::default(),
+            depth_stencil: None,
+            multisample: Default::default(),
+            multiview: None,
+            cache: None,
+        });
+        if let Some(e) = pollster::block_on(device.pop_error_scope()) {
+            return Err(RenderError(format!("pipeline validation failed: {e}")));
+        }
+        Ok(pipeline)
+    }
+
     fn encode(&self, view: &TextureView) -> CommandEncoder {
         let mut encoder = self.device.create_command_encoder(&Default::default());
         {
-            let _pass = encoder.begin_render_pass(&RenderPassDescriptor {
+            let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
                 color_attachments: &[Some(RenderPassColorAttachment {
                     view,
                     resolve_target: None,
@@ -66,6 +120,10 @@ impl Gpu {
                 })],
                 ..Default::default()
             });
+            if let Some(pipeline) = &self.pipeline {
+                pass.set_pipeline(pipeline);
+                pass.draw(0..3, 0..1);
+            }
         }
         encoder
     }
@@ -90,7 +148,7 @@ impl SurfaceRenderer {
         let surface = instance
             .create_surface(target)
             .map_err(|e| RenderError(format!("surface creation failed: {e}")))?;
-        let (gpu, adapter) = Gpu::new(&instance, Some(&surface), scene)?;
+        let (mut gpu, adapter) = Gpu::new(&instance, Some(&surface), scene)?;
         let mut config = surface
             .get_default_config(&adapter, 1, 1)
             .ok_or_else(|| RenderError("unsupported surface".into()))?;
@@ -102,6 +160,7 @@ impl SurfaceRenderer {
         {
             config.format = format;
         }
+        gpu.prepare(scene, config.format)?;
         let mut renderer = Self {
             surface,
             gpu,
@@ -151,7 +210,8 @@ fn valid_size(w: u32, h: u32, max: u32) -> bool {
 /// Render a single frame to tightly packed sRGB RGBA bytes without a display.
 /// This diagnostic path creates a fresh device and blocks for readback.
 pub fn render_rgba(scene: &Scene, width: u32, height: u32) -> Result<Vec<u8>, RenderError> {
-    let (gpu, _) = Gpu::new(&Instance::default(), None, scene)?;
+    let (mut gpu, _) = Gpu::new(&Instance::default(), None, scene)?;
+    gpu.prepare(scene, TextureFormat::Rgba8UnormSrgb)?;
     let limits = gpu.device.limits();
     if !valid_size(width, height, limits.max_texture_dimension_2d) {
         return Err(RenderError("invalid texture size".into()));
@@ -229,5 +289,27 @@ mod tests {
     fn clear_and_strip_row_padding() {
         let pixels = render_rgba(&Scene::clear([0., 0., 1.]), 65, 9).unwrap();
         assert_eq!(pixels, [0, 0, 255, 255].repeat(65 * 9));
+    }
+
+    #[test]
+    #[ignore = "requires an adapter"]
+    fn triangle_coverage_and_gradient() {
+        let image = render_rgba(&Scene::triangle(), 128, 128).unwrap();
+        let at = |x: usize, y: usize| &image[4 * (128 * y + x)..][..4];
+        assert_eq!(at(0, 0), at(127, 127));
+        assert!(at(64, 30)[0] > 210 && at(64, 30)[1] < 140);
+        assert!(at(44, 96)[1] > 200 && at(84, 96)[2] > 200);
+        assert_ne!(at(64, 64), at(0, 0));
+    }
+
+    #[test]
+    #[ignore = "requires an adapter"]
+    fn shader_errors_are_returned() {
+        let (gpu, _) = Gpu::new(&Instance::default(), None, &Scene::triangle()).unwrap();
+        for (source, kind) in [("invalid wgsl", "WGSL"), ("fn unused() {}", "pipeline")] {
+            let err =
+                Gpu::pipeline(&gpu.device, TextureFormat::Rgba8UnormSrgb, source).unwrap_err();
+            assert!(err.to_string().contains(kind));
+        }
     }
 }

@@ -4,10 +4,23 @@
 #[derive(Debug)]
 pub struct Scene {
     pub background: [f64; 3],
+    #[cfg(feature = "gpu")]
+    pub(crate) triangle: bool,
 }
 impl Scene {
+    pub fn triangle() -> Self {
+        Self {
+            background: [0.005, 0.009, 0.028],
+            #[cfg(feature = "gpu")]
+            triangle: true,
+        }
+    }
     pub fn clear(background: [f64; 3]) -> Self {
-        Self { background }
+        Self {
+            background,
+            #[cfg(feature = "gpu")]
+            triangle: false,
+        }
     }
 }
 
