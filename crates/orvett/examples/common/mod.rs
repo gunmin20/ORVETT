@@ -1,18 +1,12 @@
 use orvett::prelude::*;
-use std::{error::Error, fs::File, io::BufWriter};
+use std::error::Error;
 
 pub fn show(scene: Scene) -> Result<(), Box<dyn Error>> {
     let mut args = std::env::args().skip(1);
     let smoke = match args.next().as_deref() {
         Some("--offscreen") => {
             let path = args.next().ok_or("expected output PNG path")?;
-            let pixels = render_rgba(&scene, 960, 540)?;
-            let mut png = png::Encoder::new(BufWriter::new(File::create(path)?), 960, 540);
-            png.set_color(png::ColorType::Rgba);
-            let mut writer = png.write_header()?;
-            writer.write_image_data(&pixels)?;
-            writer.finish()?;
-            return Ok(());
+            return orvett::capture_png(&scene, 960, 540, path);
         }
         Some("--smoke") => true,
         None => false,
