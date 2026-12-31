@@ -68,6 +68,22 @@ pub struct LifecycleEvent {
     pub tick: u64,
 }
 
+/// Fixed steps for the current or most recent frame. All counts start at zero.
+/// Due equals executed + pending + dropped + cancelled throughout the frame.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct FrameDiagnostics {
+    /// Whole intervals available after adding the previous fractional remainder.
+    pub due: u128,
+    /// Steps advanced, including the current step inside a fixed system.
+    pub executed: u32,
+    /// Steps excluded by the per-frame limit.
+    pub dropped: u128,
+    /// Admitted steps explicitly cancelled before they could run.
+    pub cancelled: u32,
+    /// Steps still available to advance.
+    pub pending: u32,
+}
+
 /// Frame delta is the full supplied duration, including discarded backlog.
 #[derive(Debug, Default)]
 pub struct Clock {
@@ -76,7 +92,7 @@ pub struct Clock {
     tick: u64,
     delta: Duration,
     remainder: Duration,
-    pending: u32,
+    diagnostics: FrameDiagnostics,
 }
 impl Clock {
     pub fn new(config: EngineConfig) -> Self {
@@ -101,6 +117,16 @@ impl Clock {
         self.remainder
     }
 
+    /// Returns a snapshot, replaced on the next call to begin_frame.
+    pub fn diagnostics(&self) -> FrameDiagnostics {
+        self.diagnostics
+    }
+
+    /// Cancel all remaining steps without changing fractional time.
+    pub fn cancel_pending(&mut self) {
+        self.diagnostics.cancelled += std::mem::take(&mut self.diagnostics.pending);
+    }
+
     /// Discards excess whole steps and any unconsumed steps from the last frame.
     pub fn begin_frame(&mut self, delta: Duration) {
         self.frame = self.frame.saturating_add(1);
@@ -108,14 +134,22 @@ impl Clock {
         // Even two maximum Durations in nanoseconds fit in u128.
         let total = self.remainder.as_nanos() + delta.as_nanos();
         let interval = self.fixed_delta().as_nanos();
-        self.pending = (total / interval).min(self.config.max_steps.into()) as u32;
+        let due = total / interval;
+        let pending = due.min(self.config.max_steps.into()) as u32;
+        self.diagnostics = FrameDiagnostics {
+            due,
+            pending,
+            dropped: due - u128::from(pending),
+            ..FrameDiagnostics::default()
+        };
         self.remainder = Duration::from_nanos((total % interval) as u64);
     }
     pub fn advance_fixed(&mut self) -> bool {
-        if self.pending == 0 {
+        if self.diagnostics.pending == 0 {
             return false;
         }
-        self.pending -= 1;
+        self.diagnostics.pending -= 1;
+        self.diagnostics.executed += 1;
         self.tick = self.tick.saturating_add(1);
         true
     }
@@ -159,5 +193,54 @@ mod tests {
         while c.advance_fixed() {}
         assert_eq!(c.tick(), 8);
         assert!(c.remainder() < c.fixed_delta());
+    }
+
+    #[test]
+    fn counts_survive_extreme_frequency_and_duration() {
+        let mut c = Clock::new(EngineConfig::new(1_000_000_000, u32::MAX).unwrap());
+        c.begin_frame(Duration::MAX);
+        assert!(c.advance_fixed());
+        c.cancel_pending();
+        c.cancel_pending();
+        assert!(!c.advance_fixed());
+        assert_eq!(
+            c.diagnostics(),
+            FrameDiagnostics {
+                due: Duration::MAX.as_nanos(),
+                dropped: Duration::MAX.as_nanos() - u128::from(u32::MAX),
+                executed: 1,
+                cancelled: u32::MAX - 1,
+                pending: 0
+            }
+        );
+        c.begin_frame(Duration::ZERO);
+        assert_eq!(c.diagnostics(), FrameDiagnostics::default());
+    }
+
+    #[test]
+    fn fractional_carry_is_conserved_across_caps_and_cancellation() {
+        let mut c = Clock::new(EngineConfig::new(10, 3).unwrap());
+        let mut elapsed = 0_u128;
+        let mut accounted = 0_u128;
+        for ms in [99, 1, 350, 970, 80, 0, 100, 500] {
+            let delta = Duration::from_millis(ms);
+            elapsed += delta.as_nanos();
+            c.begin_frame(delta);
+            while c.advance_fixed() {
+                let d = c.diagnostics();
+                assert_eq!(d.due, d.dropped + u128::from(d.executed + d.pending));
+                if d.executed == 2 {
+                    c.cancel_pending();
+                }
+            }
+            let d = c.diagnostics();
+            assert_eq!(d.pending, 0);
+            assert_eq!(d.dropped, d.due.saturating_sub(3));
+            accounted += d.dropped + u128::from(d.executed + d.cancelled);
+            assert_eq!(
+                elapsed,
+                accounted * c.fixed_delta().as_nanos() + c.remainder().as_nanos()
+            );
+        }
     }
 }
