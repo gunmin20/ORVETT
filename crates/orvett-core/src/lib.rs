@@ -141,6 +141,16 @@ impl Clock {
         self.remainder
     }
 
+    /// Fraction of one fixed interval carried into the next frame, in [0, 1).
+    ///
+    /// After fixed updates, blend the previous and current simulation samples
+    /// with this weight for display. An exact tick boundary selects the previous
+    /// sample. Whole steps dropped or cancelled never contribute to the weight.
+    pub fn interpolation_alpha(&self) -> f64 {
+        // Both durations are at most one second and exact in f64 nanoseconds.
+        self.remainder.as_nanos() as f64 / self.fixed_delta().as_nanos() as f64
+    }
+
     /// Returns a snapshot, replaced on the next call to begin_frame.
     pub fn diagnostics(&self) -> FrameDiagnostics {
         self.diagnostics
@@ -265,6 +275,37 @@ mod tests {
                 elapsed,
                 accounted * c.fixed_delta().as_nanos() + c.remainder().as_nanos()
             );
+        }
+    }
+
+    #[test]
+    fn interpolation_uses_only_the_fractional_remainder() {
+        let mut c = Clock::new(EngineConfig::new(10, 2).unwrap());
+        assert_eq!(c.interpolation_alpha(), 0.0);
+        c.begin_frame(Duration::from_millis(75));
+        assert_eq!(c.interpolation_alpha(), 0.75);
+        c.begin_frame(Duration::from_millis(450));
+        assert!(c.advance_fixed());
+        c.cancel_pending();
+        assert_eq!(c.diagnostics().dropped, 3);
+        assert_eq!(c.interpolation_alpha(), 0.25);
+        c.begin_frame(Duration::from_millis(75));
+        assert_eq!(c.interpolation_alpha(), 0.0);
+    }
+
+    #[test]
+    fn interpolation_stays_below_one_at_interval_extremes() {
+        for hz in [1, 60, 1_000_000_000] {
+            let mut c = Clock::new(EngineConfig::new(hz, 1).unwrap());
+            let ns = Duration::from_nanos(1);
+            c.begin_frame(c.fixed_delta() - ns);
+            let alpha = c.interpolation_alpha();
+            assert!((0.0..1.0).contains(&alpha));
+            assert_eq!(alpha > 0.0, c.fixed_delta() > ns);
+            c.begin_frame(ns);
+            assert_eq!(c.interpolation_alpha(), 0.0);
+            c.begin_frame(Duration::MAX);
+            assert!((0.0..1.0).contains(&c.interpolation_alpha()));
         }
     }
 }
