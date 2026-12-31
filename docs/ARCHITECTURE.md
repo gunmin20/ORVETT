@@ -74,3 +74,11 @@ On resume the host creates one window and inserts its actual physical inner size
 The event loop waits for a deadline instead of polling continuously. At the deadline it passes measured monotonic elapsed time to App::step. The target host cadence defaults to 60 Hz, independent of fixed simulation frequency. Normal close or destruction exits the loop and runs shutdown. System exits and failures also end the loop. Idempotent shutdown prevents duplicate cleanup. WindowError reports validation, event loop, creation and engine errors.
 
 The window-only path submits no buffers. The render feature adds run_rendered and orvett-render. The host passes an owned Arc of the window to wgpu and drops the renderer on suspension. Simulation deadlines request redraws. Redraw events only draw. Minimized and zero-sized surfaces skip drawing. Lost or outdated surfaces reconfigure for the next redraw, timeouts skip a frame and other acquisition errors end the run with cleanup. Offscreen capture uses the same GPU pass with an sRGB texture and removes row padding after readback.
+
+## Static geometry in 0.1.3
+
+A Scene owns a linear RGB clear color and an ordered list of immutable meshes. Mesh::new rejects non-finite attributes, incomplete triangle lists and out-of-range indices before upload. Each 20-byte vertex contains two f32 clip-space coordinates and three f32 linear color channels. The vertex shader uses w = 1. The fragment shader outputs the interpolated color. Two triangles can reference four corners through six u32 indices.
+
+The host retains CPU geometry for resume. On initialization the renderer validates WGSL and the target-specific pipeline under separate wgpu error scopes. It uploads one vertex and one index buffer per mesh. Each redraw acquires a texture, creates a view and encoder, clears once and issues indexed draws in insertion order. Later geometry covers earlier geometry. No mesh arrays, GPU buffers or pipelines are rebuilt per frame or on ordinary resize. Resizing changes the viewport aspect ratio. There is no camera or depth buffer yet.
+
+For one-shot capture, render_rgba returns tightly packed top-to-bottom bytes. The facade's capture_png adds sRGB metadata. Both are blocking diagnostics and create a fresh device per call.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3 (unreleased)
+
+- Added validated indexed meshes with interleaved position and color, persistent vertex and index buffers and ordered drawing.
+- Added quad and multiple_shapes examples, sRGB PNG capture and overlapping geometry checks.
+- Limited desktop initialization to Vulkan, DX12 and Metal to avoid an EGL loader panic when drivers are missing.
+
 ## 0.1.2 (unreleased)
 
 - Added a WGSL triangle example, a retained color pipeline and recoverable shader and pipeline validation errors.

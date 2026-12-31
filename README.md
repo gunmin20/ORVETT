@@ -6,7 +6,7 @@ A lightweight, modular, AI-native game engine written in Rust.
 
 Orvett aims to let people and coding agents build, inspect and test games through the same engine APIs. Local games and simulations must work offline without telemetry, subscriptions or AI services.
 
-## 0.1.2 · Phase 1 · unreleased
+## 0.1.3 · Phase 1 · unreleased
 
 Orvett runs headless simulations by default and offers an optional desktop window host. It includes a custom generational ECS, typed resources, ordered systems, startup plugins, explicit frame timing, bounded fixed updates and structured lifecycle logs. APIs may change. Input, physics, networking, procedural generation, an editor and AI inspection tools are planned.
 
@@ -32,6 +32,12 @@ Use a checkout containing the foundation. The first example exits at frame 3. Th
 
 Run `cargo run -p orvett --features render --example clear_color`. Append `-- --offscreen frame.png` to render without a window. Both paths require a compatible adapter. The default build needs neither wgpu nor winit.
 Use `--example triangle` for an interpolated three-color WGSL triangle.
+
+Try `--example quad` for an indexed rectangle or `--example multiple_shapes` for overlapping meshes. With `render`, pass a scene to `run_rendered(&mut app, WindowConfig::default(), Scene::triangle())`. Mesh positions are in clip space. Resizing scales the image with the window.
+
+![Multiple indexed meshes rendered with Vulkan lavapipe](docs/images/multiple_shapes.png)
+
+[Clear color](docs/images/clear_color.png) · [Triangle](docs/images/triangle.png) · [Quad](docs/images/quad.png) · [Graphics checks](docs/TESTING.md#optional-rendering)
 
 ## Open a desktop window
 
@@ -70,7 +76,7 @@ fn main() -> Result<(), EngineError> {
 
 ## Platforms and contributions
 
-Linux x86_64 passed headless checks and an X11 window smoke test under Xvfb in Codex Cloud. Windows x86_64 and macOS on Apple Silicon and x86_64 are unverified targets. Android and WebAssembly are future targets.
+Linux x86_64 passed headless checks and an X11 window smoke test under Xvfb in Codex Cloud. Rendering was checked with Mesa Vulkan software rendering only. Windows x86_64 and macOS on Apple Silicon and x86_64 are unverified targets. Android and WebAssembly are future targets.
 
 Read [Contributing](CONTRIBUTING.md), run the [checks](docs/TESTING.md) and submit a focused pull request with tests and documentation. [MIT license](LICENSE).
 

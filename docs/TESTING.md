@@ -98,3 +98,7 @@ xvfb-run -a cargo run -p orvett --features render --example clear_color -- --smo
 ```
 
 Smoke mode requests exit at tick 30. Check stderr for the adapter, backend and driver. The GPU tests include a 65-pixel-wide image to check removal of copy padding.
+
+Replace `clear_color` with `triangle`, `quad` or `multiple_shapes` for the other scenes. Capture uses a 960×540 RGBA sRGB target. For a manual resize check, run without arguments, resize to 640×360 and close normally. Expect the background to fill the client area and geometry to scale. The opt-in tests check gradient channels away from triangle edges, shader and pipeline errors and both halves of overlapping indexed quads.
+
+On Linux run `sh scripts/check-vulkan.sh` with a working Vulkan adapter. It hides EGL vendors, verifies capture, then hides Vulkan drivers too and requires the missing-adapter diagnostic and exit code 1.

@@ -1,19 +1,32 @@
 # Project status
 
-**0.1.2 · Phase 1 · unreleased**. Six engine libraries and optional graphics examples. The default facade uses only local crates. A fresh Cargo cache needs [registry preparation](DEVELOPMENT.md) for optional dependency resolution.
+**0.1.3 · Phase 1 · unreleased**. Six engine libraries and optional graphics examples. The default facade uses only local crates. A fresh Cargo cache needs [registry preparation](DEVELOPMENT.md) for optional dependency resolution.
 
 - The window feature enables winit 0.30.13 through orvett-window. The desktop host publishes physical size, supplies elapsed time and handles pause, resume and shutdown. The render feature adds wgpu presentation and offscreen readback.
+- Static scenes support indexed triangles, linear RGB vertex colors and ordered opaque drawing. The desktop host reuses the pipeline and GPU buffers across redraws and resizes. Offscreen capture supports RGBA readback and PNG export.
 - Core tracks frame time, tick count and fractional carry. FrameDiagnostics reports due, executed, dropped, pending and cancelled steps.
 - App owns lifecycle logging, plugins and four serial schedules. Fallible systems return errors through the host after cleanup. Checked registration returns RegistrationError after configuration closes. Existing convenience methods still panic on late registration.
 - ECS provides world-scoped generational handles, typed component storage, queries and resources. Pair queries merge when the smaller column holds at least 25% as many entries as the larger. Otherwise they scan the smaller column. See [Architecture](ARCHITECTURE.md) and [Decisions](DECISIONS.md).
 - WorldStats exposes live entities, registered component types and resource counts. ComponentStats and typed counts support on-demand inspection without reading stored values.
 
 ## Validation
+
+0.1.3 used the Vulkan CPU adapter llvmpipe (LLVM 19.1.7, 256 bits), Mesa 25.0.7 lavapipe. All four opt-in GPU tests passed. Two overlapping indexed rectangles were checked across 5,280 pixels plus a background sample. The EGL regression script verified that an unavailable EGL vendor does not prevent Vulkan rendering and that missing drivers return an adapter error with status 1.
+
+All four examples exited at tick 30 in Xvfb. Separate runs verified mapped X11 windows, resized from 960×540 to 640×360, sampled the window via XGetImage and closed via WM_DELETE_WINDOW. Samples at (1,1), (320,180) and (420,240) follow. Links show offscreen captures at the original size.
+
+| Example | Upper left | Center | Lower right of center |
+| --- | --- | --- | --- |
+| [clear_color](images/clear_color.png) | #2161b3 | #2161b3 | #2161b3 |
+| [triangle](images/triangle.png) | #10182f | #bf95c4 | #a458e6 |
+| [quad](images/quad.png) | #10182f | #8dbce8 | #a87ef4 |
+| [multiple_shapes](images/multiple_shapes.png) | #332570 | #7a3e86 | #ac5888 |
+
 0.1.2 passed three GPU tests including invalid WGSL, missing pipeline entry points and interpolated triangle coverage. Xvfb showed distinct background and triangle colors after resize.
 
 0.1.1 passed the offscreen clear test and Xvfb smoke run on Mesa 25.0.7 lavapipe (Vulkan CPU, llvmpipe LLVM 19.1.7). Three X11 pixel samples after resizing to 640×360 were #2161b3.
 
-Linux x86_64 in Codex Cloud, rustc and Cargo 1.101.0, code revision `691c8d7`. All six [Cargo checks](TESTING.md) passed offline with DISPLAY and WAYLAND_DISPLAY unset. After caching dependencies, 69 default tests and 71 all-feature tests passed in overlapping suites. Clippy and rustdoc also passed with all features. Both opt-in timing tests passed separately in release mode. All 16 scenario package tests also passed in release mode. Pair tests compare 1,024 component membership combinations against direct lookup.
+Linux x86_64 in Codex Cloud, rustc and Cargo 1.101.0, code revision `c4d790d`. All six [Cargo checks](TESTING.md) passed offline with DISPLAY and WAYLAND_DISPLAY unset. After caching dependencies, 71 default tests and 74 all-feature tests passed in overlapping suites. Clippy and rustdoc also passed with all features. Both opt-in timing tests passed separately in release mode. All 16 scenario package tests also passed in release mode. Pair tests compare 1,024 component membership combinations against direct lookup.
 
 The Xvfb smoke test opened a 960×540 X11 window and exited at tick 3. A separate process verified a mapped window, resized it to 640×360, checked terminal output and sent WM_DELETE_WINDOW. Shutdown ran exactly once. Without display variables the native example returned an event loop error and exit code 1. Native Wayland remains unverified and a compositor may require a presented buffer before showing the window.
 
@@ -33,6 +46,8 @@ The query rule is conservative for larger columns at 10–12.5% density. Measure
 
 Accepted plugins run synchronously and can still panic. Checked registration guards lifecycle state only. A sequence of registrations does not roll back earlier successes.
 
-**Recommended next milestone — 0.1.3.** Support indexed meshes and reusable GPU buffers.
+Only static geometry is supported. Clip-space shapes stretch with the window. Offscreen capture blocks and recreates the device. Linux rendering requires Vulkan. Surface loss, timeout, OS minimization, device exhaustion and suspend/resume have not been induced on a physical desktop. Zero dimensions are covered by unit tests.
+
+**Recommended next milestone — 0.1.4.** Add 2D transforms and an orthographic camera with explicit aspect handling. Verify movement across fixed ticks and compare offscreen pixel locations at two aspect ratios without changing ECS scheduling.
 
 Validate Windows and macOS when hosts are available. See the [roadmap](ROADMAP.md).
