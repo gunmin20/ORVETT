@@ -14,7 +14,9 @@ enum PairPlan {
 
 impl PairPlan {
     fn select(left: usize, right: usize) -> Self {
-        if left == right {
+        // Both measured sizes favored a merge at 25% and above.
+        // Divide the larger size to avoid overflowing on large columns.
+        if left.min(right) >= left.max(right).div_ceil(4) {
             Self::Merge
         } else if left < right {
             Self::ProbeRight
@@ -115,7 +117,7 @@ impl World {
             .flatten()
             .map(|(&e, v)| (e, v))
     }
-    /// Iterate the smaller column in slot order, preserving the requested tuple order.
+    /// Intersect two components in slot order, preserving the requested tuple order.
     pub fn query_pair<A: 'static, B: 'static>(&self) -> impl Iterator<Item = (Entity, &A, &B)> {
         let columns = self.column::<A>().zip(self.column::<B>());
         columns

@@ -136,3 +136,14 @@ fn compare_pairs() {
         }
     }
 }
+
+#[test]
+fn selection_is_symmetric_at_quarter_boundary() {
+    for large in [1, 4, 5, 999, 1_000, 10_000, usize::MAX] {
+        let threshold = large.div_ceil(4);
+        assert_eq!(PairPlan::select(large, threshold), PairPlan::Merge);
+        assert_eq!(PairPlan::select(threshold, large), PairPlan::Merge);
+        assert_eq!(PairPlan::select(large, threshold - 1), PairPlan::ProbeLeft);
+        assert_eq!(PairPlan::select(threshold - 1, large), PairPlan::ProbeRight);
+    }
+}
