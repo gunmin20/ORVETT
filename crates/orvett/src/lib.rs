@@ -15,6 +15,8 @@
 
 pub mod prelude {
     pub use orvett_app::{App, Context, Plugin, Stage};
-    pub use orvett_core::{Clock, EngineConfig, EngineError, Lifecycle, LifecycleEvent};
+    pub use orvett_core::{
+        Clock, EngineConfig, EngineError, FrameDiagnostics, Lifecycle, LifecycleEvent,
+    };
     pub use orvett_ecs::{Entity, InvalidEntity, World};
 }

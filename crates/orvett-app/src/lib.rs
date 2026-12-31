@@ -181,6 +181,7 @@ impl App {
     /// Idempotent. An application stopped before startup has no cleanup to run.
     pub fn shutdown(&mut self) {
         if self.state == Lifecycle::Running {
+            self.clock.cancel_pending();
             self.shutdown.run(&mut self.world, &self.clock);
         }
         if self.state != Lifecycle::Stopped {
