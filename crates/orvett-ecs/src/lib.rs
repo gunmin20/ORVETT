@@ -305,3 +305,6 @@ mod tests {
         assert_eq!(w.resource::<i32>(), None);
     }
 }
+
+#[cfg(test)]
+mod pair_bench;
