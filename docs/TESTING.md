@@ -1,0 +1,18 @@
+# Testing
+
+From the repository root with stable Rust installed, run the following locally.
+
+```sh
+cargo fmt --all -- --check
+cargo check --workspace --all-targets
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+cargo build --workspace
+cargo doc --workspace --no-deps
+cargo run -p hello_orvett
+cargo run -p headless
+```
+
+On Linux, use `unset DISPLAY WAYLAND_DISPLAY` and `export CARGO_NET_OFFLINE=true` first to reproduce Cloud checks. The hello example should print positions 2, 4 and 6 then stop. The headless example should print `ticks=500 distance=1500` and exit successfully. Logs use stderr.
+
+Core tests cover invalid configuration, fractional carry, catch-up and overflow. ECS tests cover slot reuse, generation exhaustion, foreign IDs, cleanup, queries and resources. Integration tests exercise stage order, exit boundaries, plugin setup, repeated runs, log output and the public prelude. Use controlled durations and assert state. Keep future graphical tests opt-in and separate.
