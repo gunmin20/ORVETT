@@ -19,6 +19,7 @@ pub mod prelude {
         Clock, EngineConfig, EngineError, FrameDiagnostics, Lifecycle, LifecycleEvent,
     };
     pub use orvett_ecs::{ComponentStats, Entity, InvalidEntity, World, WorldStats};
+    pub use orvett_input::{ActionMap, Button, Input, KeyCode, MouseButton};
     #[cfg(feature = "render")]
     pub use orvett_render::{
         Camera2D, CameraError, Mat4, Mesh, MeshError, RenderError, Scene, Transform2D, Vec2,

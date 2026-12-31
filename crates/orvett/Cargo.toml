@@ -10,6 +10,7 @@ publish = false
 workspace = true
 
 [dependencies]
+orvett-input.workspace = true
 png = { workspace = true, optional = true }
 orvett-render = { workspace = true, optional = true, features = ["gpu"] }
 orvett-core.workspace = true
