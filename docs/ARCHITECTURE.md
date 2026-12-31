@@ -23,3 +23,11 @@ One ordered map per component type stores values keyed by full handle. Queries w
 ## Future boundaries
 
 Keep display and device state outside simulation. A renderer can consume extracted frame data. Network replay and snapshots will need explicit tick inputs, durable IDs mapped to live handles, versioned component schemas and restore tests. Inspection and optional AI commands should use the same validated boundaries as local tools. No serialization, command transport or snapshot support exists yet.
+
+## Frame diagnostics and failures in 0.0.2
+
+`Clock::diagnostics()` copies one frame's counters. The initial snapshot is zero. Startup and a zero-length tick batch do not begin a frame. Each new frame replaces the previous snapshot, including any unconsumed steps when driving Clock directly. Use `cancel_pending()` before taking a final snapshot if a manual host abandons a frame.
+
+At any point, due = executed + dropped + cancelled + pending. The cap determines dropped steps before execution. Executed counts a tick when the clock advances, including a tick whose system fails. Shutdown moves pending steps into cancelled before invoking cleanup. Future frames of a stopped batch never became due. Inspect each Update to collect a history and Shutdown to capture early exits.
+
+A system registered with `add_fallible_system` can return an error. An error takes precedence over a simultaneous exit request and skips remaining normal systems immediately. All shutdown systems still run once. The initiating call returns `EngineError::Systems` containing the initial failure followed by cleanup failures in registration order. Each record has a stage, zero-based index within that stage and message. Explicit shutdown also returns a Result. Repeated shutdown succeeds without replaying errors. The host does not roll back world changes or catch panics.

@@ -6,7 +6,7 @@ A lightweight, modular, AI-native game engine written in Rust.
 
 Orvett aims to let people and coding agents build, inspect and test games through the same engine APIs. Local games and simulations must work offline without telemetry, subscriptions or AI services.
 
-## 0.0.1 · Phase 0
+## 0.0.2 · Phase 0
 
 The experimental foundation runs headless simulations. It includes a custom generational ECS, typed resources, ordered systems, startup plugins, explicit frame timing, bounded fixed updates and structured lifecycle logs. APIs may change. Rendering, input, physics, networking, procedural generation, an editor and AI inspection tools are planned.
 
@@ -23,9 +23,10 @@ cargo build --workspace
 cargo test --workspace
 cargo run -p hello_orvett
 cargo run -p headless
+cargo run -p diagnostics
 ```
 
-Use a checkout containing the foundation. The first example exits at frame 3. The second asserts a distance of 1,500 after 500 ticks. Both work without a display.
+Use a checkout containing the foundation. The first example exits at frame 3. The second asserts a distance of 1,500 after 500 ticks. All three run without a display.
 
 ## Count simulation ticks
 
@@ -52,3 +53,9 @@ fn main() -> Result<(), EngineError> {
 Linux x86_64 passed headless checks in Codex Cloud. Windows x86_64 and macOS on Apple Silicon and x86_64 are unverified targets. Android and WebAssembly are future targets.
 
 Read [Contributing](CONTRIBUTING.md), run the [checks](docs/TESTING.md) and submit a focused pull request with tests and documentation. [MIT license](LICENSE).
+
+## Inspect timing and handle failures
+
+The diagnostics example simulates a late frame. Read `app.clock().diagnostics()` after stepping or `ctx.clock.diagnostics()` in a system. Of nine due ticks, five exceed the limit, two execute and two are cancelled on exit. Each frame replaces the counts.
+
+Use `add_fallible_system` for systems returning `Result<(), E>` where E implements Display. The host returns `EngineError::Systems` after cleanup. When migrating from 0.0.1, handle `app.shutdown()?` and borrow or clone errors where needed because EngineError no longer implements Copy.

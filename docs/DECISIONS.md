@@ -5,3 +5,9 @@
 - Bound catch-up at eight ticks per frame by default. Drop excess whole ticks and preserve the fractional remainder. This trades wall-time fidelity for bounded work. Use explicit batches when every simulation tick matters.
 - Keep type erasure at the column boundary using safe downcasts. Ordered maps make iteration predictable and sparse storage straightforward. Measure workloads before considering dense storage or archetypes.
 - Keep scheduling serial. Exclusive access avoids runtime borrow conflicts and makes order observable. Parallel execution would require declared access and ordering rules.
+
+## 0.0.2
+
+- Use u128 for due and dropped counts since a nanosecond interval with Duration::MAX exceeds u64. Admitted work fits the u32 configuration limit. Preserve the existing interval rounding and fractional carry.
+- Keep a single snapshot on the clock to bound memory and avoid per-frame logging. Application hosts can decide which samples to retain.
+- Preserve errors raised during cleanup along with the triggering error. Store Display text on failure so systems can use different error types. Original error types and source chains are not retained.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.2 (unreleased)
+
+- Added per-frame fixed-step counts, cancellation tracking and a headless diagnostics example.
+- Added fallible systems and ordered failure reports including cleanup failures.
+- Breaking changes include a Result from App::shutdown and removal of Copy from EngineError.
+
 ## 0.0.1 (unreleased)
 
 - Added a Rust workspace, public prelude and headless application lifecycle with ordered systems, plugins and structured event logging.
