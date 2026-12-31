@@ -1,6 +1,7 @@
 use crate::{WindowSize, driver::Driver};
 use orvett_app::App;
 use orvett_core::{EngineError, Lifecycle};
+use orvett_input::Input;
 #[cfg(feature = "render")]
 use orvett_render::{RenderError, Scene, SurfaceRenderer};
 use std::sync::Arc;
@@ -193,6 +194,12 @@ impl ApplicationHandler for Host<'_> {
             }
             window.request_redraw();
         }
+        if self.driver.app.world().resource::<Input>().is_none() {
+            self.driver
+                .app
+                .world_mut()
+                .insert_resource(Input::default());
+        }
         let result = self.driver.resume(size.into(), Instant::now());
         self.handle(events, result);
     }
@@ -202,12 +209,18 @@ impl ApplicationHandler for Host<'_> {
         {
             self.renderer = None;
         }
+        if let Some(i) = self.driver.app.world_mut().resource_mut::<Input>() {
+            i.reset();
+        }
         self.driver.suspend();
     }
 
     fn window_event(&mut self, events: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
         if events.exiting() || self.window.as_ref().map(|w| w.id()) != Some(id) {
             return;
+        }
+        if let Some(i) = self.driver.app.world_mut().resource_mut::<Input>() {
+            crate::events::apply(i, &event);
         }
         match event {
             WindowEvent::CloseRequested | WindowEvent::Destroyed => events.exit(),

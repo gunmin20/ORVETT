@@ -49,3 +49,15 @@ required-features = ["render"]
 [[example]]
 name = "camera_2d"
 required-features = ["render"]
+
+[[example]]
+name = "interactive_shapes"
+required-features = ["render"]
+
+[[example]]
+name = "keyboard_input"
+required-features = ["window"]
+
+[[example]]
+name = "mouse_input"
+required-features = ["window"]
