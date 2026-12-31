@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 (unreleased)
+
+- Added optional wgpu surface rendering, resize and recovery handling, a clear_color example and offscreen PNG capture.
+
 ## 0.1.0 (unreleased)
 
 - Added optional desktop window hosting using winit, elapsed-time stepping and a physical WindowSize resource.

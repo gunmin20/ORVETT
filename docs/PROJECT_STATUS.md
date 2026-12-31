@@ -1,14 +1,16 @@
 # Project status
 
-**0.1.0 · Phase 1 · unreleased**. Five engine libraries, eight headless binaries and one optional window example. The default facade uses only local crates. A fresh Cargo cache needs [registry preparation](DEVELOPMENT.md) for optional dependency resolution.
+**0.1.1 · Phase 1 · unreleased**. Six engine libraries and optional graphics examples. The default facade uses only local crates. A fresh Cargo cache needs [registry preparation](DEVELOPMENT.md) for optional dependency resolution.
 
-- The window feature enables winit 0.30.13 through orvett-window. The desktop host publishes physical size, supplies elapsed time and handles pause, resume and shutdown. Rendering is pending.
+- The window feature enables winit 0.30.13 through orvett-window. The desktop host publishes physical size, supplies elapsed time and handles pause, resume and shutdown. The render feature adds wgpu presentation and offscreen readback.
 - Core tracks frame time, tick count and fractional carry. FrameDiagnostics reports due, executed, dropped, pending and cancelled steps.
 - App owns lifecycle logging, plugins and four serial schedules. Fallible systems return errors through the host after cleanup. Checked registration returns RegistrationError after configuration closes. Existing convenience methods still panic on late registration.
 - ECS provides world-scoped generational handles, typed component storage, queries and resources. Pair queries merge when the smaller column holds at least 25% as many entries as the larger. Otherwise they scan the smaller column. See [Architecture](ARCHITECTURE.md) and [Decisions](DECISIONS.md).
 - WorldStats exposes live entities, registered component types and resource counts. ComponentStats and typed counts support on-demand inspection without reading stored values.
 
 ## Validation
+
+0.1.1 passed the offscreen clear test and Xvfb smoke run on Mesa 25.0.7 lavapipe (Vulkan CPU, llvmpipe LLVM 19.1.7). Three X11 pixel samples after resizing to 640×360 were #2161b3.
 
 Linux x86_64 in Codex Cloud, rustc and Cargo 1.101.0, code revision `691c8d7`. All six [Cargo checks](TESTING.md) passed offline with DISPLAY and WAYLAND_DISPLAY unset. After caching dependencies, 69 default tests and 71 all-feature tests passed in overlapping suites. Clippy and rustdoc also passed with all features. Both opt-in timing tests passed separately in release mode. All 16 scenario package tests also passed in release mode. Pair tests compare 1,024 component membership combinations against direct lookup.
 
@@ -20,7 +22,7 @@ The scenario verified all 2,048 positive batch partitions against a twelve-tick 
 
 The presentation example extracted the final two executed positions and interpolated outside the ECS. All twelve checkpoints agreed with an independent baseline under 3, 7, 12 and 48 display frames. The 7-frame schedule dropped five intervals and supplied 500 ms of additional time. This is a single-player headless example with one interval of display latency.
 
-Windows x86_64 and macOS arm64/x86_64 remain unverified. Android and WebAssembly are future targets. The release benchmark verified 12 workload/size combinations. [Cloud measurements](PERFORMANCE.md) include three comparisons of lookup and merge over 54 layouts. No GPU or target desktop tests were performed.
+Windows x86_64 and macOS arm64/x86_64 remain unverified. Android and WebAssembly are future targets. The release benchmark verified 12 workload/size combinations. [Cloud measurements](PERFORMANCE.md) include three comparisons of lookup and merge over 54 layouts. No physical GPU or target desktop tests were performed.
 
 ## Limitations and next work
 
@@ -30,6 +32,6 @@ The query rule is conservative for larger columns at 10–12.5% density. Measure
 
 Accepted plugins run synchronously and can still panic. Checked registration guards lifecycle state only. A sequence of registrations does not roll back earlier successes.
 
-**Recommended next milestone — Phase 1, optional GPU surface.** Integrate wgpu behind a separate feature and provide a minimal clear-color example. Keep native window handles in the host, process redraw requests, skip zero sizes and handle surface reconfiguration. Keep default tests independent of a display or adapter. Validate graphics separately and record the actual backend and adapter.
+**Recommended next milestone — 0.1.2.** Add a WGSL triangle pipeline and verify shader failures.
 
 Validate Windows and macOS when hosts are available. See the [roadmap](ROADMAP.md).

@@ -50,3 +50,7 @@
 - Isolate winit 0.30 behind an opt-in feature. Keep event timing and lifecycle logic testable with supplied timestamps. Normal unit tests never initialize the OS event loop.
 - Borrow the app so a rejected host request leaves the world and running simulation accessible. Store client dimensions in physical pixels for a future surface configuration.
 - Use WaitUntil for paced updates independently of redraw. A future renderer will need redraw events and presentation timing. No graphics API is required for the current host.
+
+## 0.1.1
+
+- Keep winit in the host and wgpu behind orvett-render/gpu. Use safe owned surface handles, downlevel limits and no optional device features. Synchronous device creation and blocking readback are desktop diagnostics choices. Only the window path retains the device across frames.
