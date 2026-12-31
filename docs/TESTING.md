@@ -15,6 +15,7 @@ cargo run -p diagnostics
 cargo run -p inspection
 cargo run -p registration
 cargo run -p scenario
+cargo run -p scenario --bin presentation
 ```
 
 On Linux, use `unset DISPLAY WAYLAND_DISPLAY` and `export CARGO_NET_OFFLINE=true` first to reproduce Cloud checks. The hello example should print positions 2, 4 and 6 then stop. The headless example should print `ticks=500 distance=1500` and exit successfully. Logs use stderr.
@@ -64,3 +65,9 @@ The no-argument demo succeeds when the baseline matches across batches and the i
 Use a UTF-8 file with one tick and one i32 velocity change per nonempty row. Comments begin with #. Ticks must increase strictly within 1–12. Empty files apply no impulses. The baseline is compiled from inputs.txt, so edit a separate copy for experiments.
 
 Tests compare the complete expected trajectory, all 2,048 partitions of twelve ticks into positive batches, and six elapsed-time frames including fractional carry and catch-up. Additional cases exercise zero-sized batches, changes at each tick, extreme inputs, temporary divergence with reconvergence, and repeat runs in separate processes. Mixed manual and batch stepping, early exit and registration rejection are covered by the application integration tests.
+
+## Presentation
+
+Run `cargo test -p scenario --bin presentation` for the five focused tests. The headless binary runs seven frames of 50, 100, 25, 225, 975, 25 and 300 ms at 10 Hz, capped at four ticks per frame. The third frame has no fixed update and displays 1.50 while the player stays at 2. The fifth drops five intervals, executes four and displays 5.50 between 7 and 5. All 12 checkpoints match the reference.
+
+The tests also compare schedules of 48 × 25 ms, 12 × 100 ms and 3 × 400 ms. They verify zero delta, exact boundaries, reverse motion, exit during catch-up and unchanged world counts. The capped schedule supplies an additional 500 ms to account for five dropped intervals.

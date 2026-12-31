@@ -6,7 +6,7 @@ A lightweight, modular, AI-native game engine written in Rust.
 
 Orvett aims to let people and coding agents build, inspect and test games through the same engine APIs. Local games and simulations must work offline without telemetry, subscriptions or AI services.
 
-## 0.0.7 · Phase 0
+## 0.0.8 · Phase 0
 
 The experimental foundation runs headless simulations. It includes a custom generational ECS, typed resources, ordered systems, startup plugins, explicit frame timing, bounded fixed updates and structured lifecycle logs. APIs may change. Rendering, input, physics, networking, procedural generation, an editor and AI inspection tools are planned.
 
@@ -92,3 +92,9 @@ The existing `add_*` methods still panic on late registration. A system accepted
 Run `cargo run -p scenario` to verify all 12 position and velocity checkpoints across independent apps. The demo then changes one input and confirms the first difference at tick 7.
 
 To compare your own file, copy [inputs.txt](examples/scenario/inputs.txt), edit it and run `cargo run -p scenario -- candidate.txt`. Each line contains a tick from 1 to 12 and a signed velocity change, separated by whitespace. Use increasing ticks. Missing ticks add zero. The candidate is compared with the embedded baseline. Exit codes are 0 for a match, 2 for divergence and 1 for an input error. See [Testing](docs/TESTING.md) for details.
+
+## Preview motion without a display
+
+Run `cargo run -p scenario --bin presentation`. This second binary prints previous, current and displayed positions for seven frames. It checks all 12 simulation checkpoints against a separate run. The original `cargo run -p scenario` command still runs the input comparison.
+
+Use `app.clock().interpolation_alpha()` after stepping to blend the two latest fixed-tick samples. At a tick boundary the weight is zero, so the display shows the previous position. This introduces one fixed interval of display latency. The example keeps display calculations outside the ECS and needs no graphics backend.

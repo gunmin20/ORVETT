@@ -38,3 +38,9 @@
 - Keep replay logic local to the scenario example. A single integer motion model provides insufficient evidence for a general serialization or replay API.
 - Restrict input to twelve signed 32-bit impulses. Signed 64-bit state accommodates even twelve extreme impulses and their accumulated displacement. Record every tick so temporary divergence is visible even if the final states agree.
 - Validate the input file before registration. This prevents malformed input from leaving a partially configured example while preserving the existing nontransactional plugin contract.
+
+## 0.0.8
+
+- Keep integer durations authoritative. Convert nanoseconds to f64 only on request for the display weight. Both numerator and denominator fit exactly because the interval is at most one second.
+- Accept one fixed interval of presentation latency to interpolate using known positions. Avoid predicting future input. The example never writes display coordinates to the simulation.
+- Reuse the existing scenario fixture and default command. Defer a general render API until there is a real backend. The example assumes a single player and a single-threaded host.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.8 (unreleased)
+
+- Added Clock::interpolation_alpha() for display interpolation from fractional time.
+- Added a headless presentation binary and tests for zero-tick frames, multi-tick frames, capped catch-up, cancellation and simulation independence across frame schedules.
+
 ## 0.0.7 (unreleased)
 
 - Added a headless integer scenario with tick-indexed text inputs, per-tick checkpoints, first-divergence reporting and candidate file comparisons.

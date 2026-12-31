@@ -56,3 +56,11 @@ Successful registration returns a mutable app reference for chaining. Plugin::bu
 The scenario example uses the public prelude and creates a new App and World for each run. It validates the entire input before creating apps. At each one-based fixed tick a movement system adds the signed input to velocity, then adds velocity to position. Both start at zero. A second fixed system records the tick, position and velocity after movement. The first system requests exit on tick 12. The second still runs because exit completes the current stage.
 
 Comparison uses all 12 ordered checkpoints. It excludes process-local entity handles, frame counts and wall time. Different frame partitions may yield identical tick histories when no ticks are dropped. The example has no world restore or input networking and makes no cross-platform physics guarantee.
+
+## Headless presentation in 0.0.8
+
+The scenario package shares its integer simulation between the original replay binary and a presentation binary. The latter initializes both position samples from the player before stepping. A final FixedUpdate system reads the player after movement and shifts the sample pair once per executed tick. A frame with no fixed updates keeps both positions. A frame with multiple ticks leaves the final two consecutive positions. Exit during the fixed stage still captures the final sample.
+
+A single-threaded host owns the sample pair outside the world and shares it with the extraction callback using Rc and Cell. After stepping, the host copies the pair and computes the display position without a mutable world reference. Each sample is local to this one-player example. The engine adds only the clock weight.
+
+`alpha = remainder / fixed_delta` is in [0, 1). Display position is `previous + (current - previous) * alpha`. An exact boundary selects the previous position, even on the final frame. Whole ticks dropped by the cap or cancelled on exit do not generate samples. Compare simulations at equal executed tick counts because a capped frame can discard elapsed time.
