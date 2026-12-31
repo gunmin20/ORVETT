@@ -31,3 +31,11 @@ Keep display and device state outside simulation. A renderer can consume extract
 At any point, due = executed + dropped + cancelled + pending. The cap determines dropped steps before execution. Executed counts a tick when the clock advances, including a tick whose system fails. Shutdown moves pending steps into cancelled before invoking cleanup. Future frames of a stopped batch never became due. Inspect each Update to collect a history and Shutdown to capture early exits.
 
 A system registered with `add_fallible_system` can return an error. An error takes precedence over a simultaneous exit request and skips remaining normal systems immediately. All shutdown systems still run once. The initiating call returns `EngineError::Systems` containing the initial failure followed by cleanup failures in registration order. Each record has a stage, zero-based index within that stage and message. Explicit shutdown also returns a Result. Repeated shutdown succeeds without replaying errors. The host does not roll back world changes or catch panics.
+
+## Read-only inspection in 0.0.5
+
+`World::stats()` copies three counters into WorldStats. Live entities include empty entities and exclude dead and retired slots. Registered component types include empty columns. Resources count currently stored types, so replacing a resource keeps the count unchanged. A saved summary remains valid after mutation, shutdown or world destruction.
+
+`World::component_count::<T>()` distinguishes an absent type from a registered empty column. `World::component_stats()` borrows the world while iterating registered columns in unspecified order. Each ComponentStats record carries a process-local TypeId, a diagnostic Rust type name and the number of entries. Type names can collide and change across builds. Use TypeId for in-process identity and sort labels only for presentation.
+
+The APIs require only a shared borrow. They neither inspect values nor schedule periodic logging. They expose counts, with no serialization or restore capability.

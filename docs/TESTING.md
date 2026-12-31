@@ -12,6 +12,7 @@ cargo doc --workspace --no-deps
 cargo run -p hello_orvett
 cargo run -p headless
 cargo run -p diagnostics
+cargo run -p inspection
 ```
 
 On Linux, use `unset DISPLAY WAYLAND_DISPLAY` and `export CARGO_NET_OFFLINE=true` first to reproduce Cloud checks. The hello example should print positions 2, 4 and 6 then stop. The headless example should print `ticks=500 distance=1500` and exit successfully. Logs use stderr.
@@ -33,3 +34,9 @@ cargo test --release -p orvett-ecs --lib compare_pairs -- --ignored --nocapture 
 ```
 
 On Linux, extract CSV with `grep -E '^(large,|[0-9]+,)' pairs.log > pairs.csv`. Check the test exited successfully and expect a header and 54 rows. Repeat three times on an idle machine. See [Performance](PERFORMANCE.md) for the input layout and units. Normal workspace tests cover the selection boundary, both argument orders, empty and disjoint inputs, and agreement with direct lookup.
+
+## Inspection and clustered queries
+
+The inspection example reports two live entities, then one. Both checkpoints retain two registered component types and one resource. Temporary falls from one instance to zero. Tests cover exhausted generations, slot reuse, repeated churn, resource replacement, independent worlds, non-cloneable values and shutdown.
+
+Run `cargo test --release -p orvett-ecs --lib clustered_pairs -- --ignored --nocapture` separately. Expect 36 rows covering prefix and suffix layouts. Run both manual comparisons with `cargo test --release -p orvett-ecs --lib -- --ignored --test-threads=1`.

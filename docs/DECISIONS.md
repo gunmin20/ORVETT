@@ -21,3 +21,9 @@
 
 - Merge if the smaller column contains at least one quarter of the larger column's entries. Use ceiling division to avoid overflow. All sampled layouts at or above this ratio favored merge at both sizes. Below it, retain lookup because the crossover varied with size. This is a heuristic for the current ordered storage.
 - Select from lengths in constant time. Measuring overlap before each query would perform much of the work twice. Keep forced plans private and exercise the production iterators through an opt-in release test.
+
+## 0.0.5
+
+- Maintain one live entity counter per world. Subtracting the free-list length from slot capacity would count retired slots. Update the counter only on successful creation and destruction.
+- Read resource and column lengths from storage to avoid duplicate counters on insertion, replacement and removal. Overall totals take constant time and a typed count takes one hash lookup. Metadata enumeration visits the component registry and reads column lengths without scanning entities. No inspection API allocates or requires Clone, Debug or serialization on stored types.
+- Keep presentation sorting in the caller. Metadata is local and opt-in, and the existing application world accessor works before, during and after simulation.

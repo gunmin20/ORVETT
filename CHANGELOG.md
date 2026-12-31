@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.5 (unreleased)
+
+- Added live entity, component type and resource totals, typed counts and read-only component metadata through the prelude.
+- Added a headless inspection example, lifecycle and churn tests, and clustered pair measurements.
+
 ## 0.0.4 (unreleased)
 
 - Compare pair traversal strategies on 54 layouts, including disjoint and nearly equal columns.
