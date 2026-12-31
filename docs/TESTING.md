@@ -19,3 +19,7 @@ On Linux, use `unset DISPLAY WAYLAND_DISPLAY` and `export CARGO_NET_OFFLINE=true
 Core tests cover invalid configuration, fractional carry, catch-up and overflow. ECS tests cover slot reuse, generation exhaustion, foreign IDs, cleanup, queries and resources. Integration tests exercise stage order, exit boundaries, plugin setup, repeated runs, log output and the public prelude. Use controlled durations and assert state. Keep future graphical tests opt-in and separate.
 
 The diagnostics example asserts nine due ticks, two executed, five dropped, two cancelled, none pending and 25 ms remaining. Regression tests include Duration::MAX at 1 GHz, capped frames followed by explicit batches, cancellation during catch-up, startup exit, failed updates and multiple cleanup failures.
+
+## ECS benchmark
+
+Run `cargo run --release -p ecs_bench > results.csv` separately. Expect a header and 12 data rows. A failed state check aborts the run. Repeat on the same machine before interpreting changes. Unit tests exercise empty and partial sparse groups and percentile calculations. Integration tests cover lookup order, recycled slots, missing types and partially overlapping equal-length columns. Never gate correctness on elapsed time.

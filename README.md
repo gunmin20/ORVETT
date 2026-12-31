@@ -6,7 +6,7 @@ A lightweight, modular, AI-native game engine written in Rust.
 
 Orvett aims to let people and coding agents build, inspect and test games through the same engine APIs. Local games and simulations must work offline without telemetry, subscriptions or AI services.
 
-## 0.0.2 · Phase 0
+## 0.0.3 · Phase 0
 
 The experimental foundation runs headless simulations. It includes a custom generational ECS, typed resources, ordered systems, startup plugins, explicit frame timing, bounded fixed updates and structured lifecycle logs. APIs may change. Rendering, input, physics, networking, procedural generation, an editor and AI inspection tools are planned.
 
@@ -59,3 +59,7 @@ Read [Contributing](CONTRIBUTING.md), run the [checks](docs/TESTING.md) and subm
 The diagnostics example simulates a late frame. Read `app.clock().diagnostics()` after stepping or `ctx.clock.diagnostics()` in a system. Of nine due ticks, five exceed the limit, two execute and two are cancelled on exit. Each frame replaces the counts.
 
 Use `add_fallible_system` for systems returning `Result<(), E>` where E implements Display. The host returns `EngineError::Systems` after cleanup. When migrating from 0.0.1, handle `app.shutdown()?` and borrow or clone errors where needed because EngineError no longer implements Copy.
+
+## Measure ECS workloads
+
+Run `cargo run --release -p ecs_bench` for CSV timing summaries of spawn, despawn, updates and three pair queries. Each sample verifies its results outside the timed sections. Pair queries preserve entity and tuple order while selecting a traversal based on component counts. See [Performance](docs/PERFORMANCE.md) for the inputs, limitations and recorded Cloud measurements.

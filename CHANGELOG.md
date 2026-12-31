@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.3 (unreleased)
+
+- Added headless ECS measurements, CSV summaries and correctness checks.
+- Improved pair traversal for sparse and equally sized columns while retaining slot order and tuple types.
+
 ## 0.0.2 (unreleased)
 
 - Added per-frame fixed-step counts, cancellation tracking and a headless diagnostics example.

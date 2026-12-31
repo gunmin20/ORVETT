@@ -11,3 +11,8 @@
 - Use u128 for due and dropped counts since a nanosecond interval with Duration::MAX exceeds u64. Admitted work fits the u32 configuration limit. Preserve the existing interval rounding and fractional carry.
 - Keep a single snapshot on the clock to bound memory and avoid per-frame logging. Application hosts can decide which samples to retain.
 - Preserve errors raised during cleanup along with the triggering error. Store Display text on failure so systems can use different error types. Original error types and source chains are not retained.
+
+## 0.0.3
+
+- Use the public prelude and standard library timing for a standalone benchmark. Keep correctness assertions outside timers and timing thresholds out of tests.
+- Select pair traversal from map lengths. When sizes differ, scan the smaller column and probe the other. Equal sizes permit a linear ordered merge without assuming identical membership. Retain the existing ordered storage and avoid choosing an unmeasured density threshold. See [measurements](PERFORMANCE.md).
