@@ -16,3 +16,8 @@
 
 - Use the public prelude and standard library timing for a standalone benchmark. Keep correctness assertions outside timers and timing thresholds out of tests.
 - Select pair traversal from map lengths. When sizes differ, scan the smaller column and probe the other. Equal sizes permit a linear ordered merge without assuming identical membership. Retain the existing ordered storage and avoid choosing an unmeasured density threshold. See [measurements](PERFORMANCE.md).
+
+## 0.0.4
+
+- Merge if the smaller column contains at least one quarter of the larger column's entries. Use ceiling division to avoid overflow. All sampled layouts at or above this ratio favored merge at both sizes. Below it, retain lookup because the crossover varied with size. This is a heuristic for the current ordered storage.
+- Select from lengths in constant time. Measuring overlap before each query would perform much of the work twice. Keep forced plans private and exercise the production iterators through an opt-in release test.

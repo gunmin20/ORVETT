@@ -37,4 +37,27 @@ Debian 13, Linux 6.18.64 x86_64, Intel Xeon Platinum 8573C reported by the guest
 
 The dense and sparse-second queries took less time in all three paired runs at both sizes. Sparse-first already traversed the smaller column. Other workloads varied, including slower update and despawn medians at 10,000. Timing noise and fixed workload order limit attribution. The first runs sampled /proc/PID/status VmHWM approximately every 10 ms, observing 2,832 KiB and 2,768 KiB respectively. These are approximate process high-water marks and do not establish a memory improvement.
 
-Near-equal column sizes still use ordered lookups. Measure intermediate densities and overlap before choosing a crossover. Rendering and the target Intel Core i5-12500/UHD 770 and Ryzen 7 5800X/RTX 3060 Ti machines remain unmeasured.
+In 0.0.3 near-equal column sizes used ordered lookups. See below for the follow-up. Rendering and the target Intel Core i5-12500/UHD 770 and Ryzen 7 5800X/RTX 3060 Ti machines remain unmeasured.
+
+## Pair traversal comparison in 0.0.4
+
+At revision `1f8758a`, before changing selection, the [release test](TESTING.md) timed both production iterators on the same prebuilt maps. The host was Linux 6.18.64 x86_64 in Codex Cloud, Xeon Platinum 8573C, three available CPUs, Rust and Cargo 1.101.0. The test alternates which plan runs first, with five warmups and 31 samples per plan per layout. CSV files from [run 1](benchmarks/pairs-1.csv), [run 2](benchmarks/pairs-2.csv) and [run 3](benchmarks/pairs-3.csv) report median and nearest-rank p95 in ns.
+
+The larger column has 1,000 or 10,000 entries. Smaller sizes cover 1%, 5%, 10%, 12.5%, 25%, 50%, 75%, one entry short and equality. Evenly spaced smaller keys share zero, half (rounded down) or all of their entries with the larger column. Unshared keys occupy separate interleaved slots. The timed region includes traversal and checksum, excluding fixture construction, type lookup, plan selection and correctness checks. Each layout verifies the exact ordered tuples against direct lookup before timing. These figures compare strategies, not end-to-end frame times.
+
+Selected medians of three run medians in microseconds per traversal, rounded to three decimals.
+
+| Large | Small | Shared | Probe | Merge |
+| ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 125 | 125 | 3.060 | 4.446 |
+| 1,000 | 250 | 250 | 6.084 | 5.042 |
+| 10,000 | 100 | 100 | 3.524 | 40.468 |
+| 10,000 | 1,250 | 1,250 | 69.092 | 43.782 |
+| 10,000 | 2,500 | 1,250 | 188.609 | 50.644 |
+| 10,000 | 9,999 | 0 | 1,273.376 | 101.433 |
+| 10,000 | 9,999 | 4,999 | 1,261.338 | 100.307 |
+| 10,000 | 9,999 | 9,999 | 914.116 | 82.450 |
+
+Merge had a lower median in all three runs for each of the 30 layouts at or above 25%. At 10% and 12.5% the winner depended on size. The conservative 25% rule leaves some larger cases on the slower plan. Recheck on other CPUs, smaller worlds and clustered keys before generalizing.
+
+At revision `9c0ffcc`, three separate runs of the full release ecs_bench binary showed process VmHWM values of 2,764, 2,872 and 2,908 KiB, sampled from Linux procfs roughly every 10 ms. This covers the whole benchmark process and cannot isolate iterator memory. Both strategies stream results without materializing an intersection.

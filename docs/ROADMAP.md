@@ -4,7 +4,7 @@ Versions express intent. No release dates are committed.
 
 | Phase | Scope |
 | --- | --- |
-| 0 · 0.0.x | Headless foundation in 0.0.1. Frame diagnostics and system errors in 0.0.2. Headless ECS measurements and pair query improvements in 0.0.3. Next investigate near-dense queries and validate additional platforms. |
+| 0 · 0.0.x | Headless foundation in 0.0.1. Frame diagnostics and system errors in 0.0.2. Headless ECS measurements and pair query improvements in 0.0.3. Size-based pair traversal in 0.0.4. Next add headless resource inspection and validate additional platforms. |
 | 1 · 0.1–0.3 | Optional windows and rendering, 2D and 3D cameras, lighting, materials, textures, input, audio, physics, scenes, assets and basic editor |
 | 2 · 0.4–0.5 | Authoritative dedicated servers, prediction, replication, interpolation, diagnostics and latency tests |
 | 3 · 0.6 | Seeded noise, modular generation, wave function collapse, streaming chunks, navigation and validation |

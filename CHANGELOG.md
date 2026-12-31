@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.4 (unreleased)
+
+- Compare pair traversal strategies on 54 layouts, including disjoint and nearly equal columns.
+- Merge sorted columns within a four-to-one size ratio. Preserve the public API, tuple order and ascending entity order.
+
 ## 0.0.3 (unreleased)
 
 - Added headless ECS measurements, CSV summaries and correctness checks.

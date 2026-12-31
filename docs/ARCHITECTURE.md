@@ -18,7 +18,7 @@ Systems run serially in registration order with exclusive world access. An exit 
 
 Each world owns its slots, free list, components and resources. A process-wide atomic allocates world IDs. Each entity also carries a slot and generation. Despawn removes the entire handle from every column before recycling its slot. Exhausted generations retire permanently.
 
-One ordered map per component type stores values keyed by full handle. Queries walk slot order. Pair queries iterate the smaller map and probe the larger map. Equal-sized maps use a sorted merge. Both return ascending entity slots and preserve the requested tuple order. Resources hold one value per type. Rust borrows constrain mutation to one column at a time.
+One ordered map per component type stores values keyed by full handle. Queries walk slot order. Pair queries merge sorted maps when the smaller has at least one quarter as many entries as the larger. Otherwise they iterate the smaller map and probe the larger map. A missing column yields an empty iterator. Both return ascending entity slots and preserve the requested tuple order. Resources hold one value per type. Rust borrows constrain mutation to one column at a time.
 
 ## Future boundaries
 

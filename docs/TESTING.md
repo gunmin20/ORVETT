@@ -23,3 +23,13 @@ The diagnostics example asserts nine due ticks, two executed, five dropped, two 
 ## ECS benchmark
 
 Run `cargo run --release -p ecs_bench > results.csv` separately. Expect a header and 12 data rows. A failed state check aborts the run. Repeat on the same machine before interpreting changes. Unit tests exercise empty and partial sparse groups and percentile calculations. Integration tests cover lookup order, recycled slots, missing types and partially overlapping equal-length columns. Never gate correctness on elapsed time.
+
+## Compare pair traversal strategies
+
+Run the timing test separately so routine tests only exercise correctness. The benchmark uses the same implementation as public queries and forces both plans internally.
+
+```sh
+cargo test --release -p orvett-ecs --lib compare_pairs -- --ignored --nocapture > pairs.log
+```
+
+On Linux, extract CSV with `grep -E '^(large,|[0-9]+,)' pairs.log > pairs.csv`. Check the test exited successfully and expect a header and 54 rows. Repeat three times on an idle machine. See [Performance](PERFORMANCE.md) for the input layout and units. Normal workspace tests cover the selection boundary, both argument orders, empty and disjoint inputs, and agreement with direct lookup.
