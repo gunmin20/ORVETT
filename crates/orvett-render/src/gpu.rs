@@ -3,6 +3,15 @@ use std::{fmt, sync::mpsc};
 use wgpu::util::DeviceExt;
 use wgpu::*;
 
+// wgpu 24 initializes every requested backend eagerly. A broken EGL loader
+// can panic before adapter selection, even on a working Vulkan host.
+fn desktop_instance() -> Instance {
+    Instance::new(&InstanceDescriptor {
+        backends: Backends::VULKAN | Backends::DX12 | Backends::METAL,
+        ..Default::default()
+    })
+}
+
 struct GpuMesh {
     vertices: Buffer,
     indices: Buffer,
@@ -181,7 +190,7 @@ impl SurfaceRenderer {
         width: u32,
         height: u32,
     ) -> Result<Self, RenderError> {
-        let instance = Instance::default();
+        let instance = desktop_instance();
         let surface = instance
             .create_surface(target)
             .map_err(|e| RenderError(format!("surface creation failed: {e}")))?;
@@ -247,7 +256,7 @@ fn valid_size(w: u32, h: u32, max: u32) -> bool {
 /// Render a single frame to tightly packed sRGB RGBA bytes without a display.
 /// This diagnostic path creates a fresh device and blocks for readback.
 pub fn render_rgba(scene: &Scene, width: u32, height: u32) -> Result<Vec<u8>, RenderError> {
-    let (mut gpu, _) = Gpu::new(&Instance::default(), None, scene)?;
+    let (mut gpu, _) = Gpu::new(&desktop_instance(), None, scene)?;
     gpu.prepare(scene, TextureFormat::Rgba8UnormSrgb)?;
     let limits = gpu.device.limits();
     if !valid_size(width, height, limits.max_texture_dimension_2d) {
@@ -342,7 +351,7 @@ mod tests {
     #[test]
     #[ignore = "requires an adapter"]
     fn shader_errors_are_returned() {
-        let (gpu, _) = Gpu::new(&Instance::default(), None, &Scene::triangle()).unwrap();
+        let (gpu, _) = Gpu::new(&desktop_instance(), None, &Scene::triangle()).unwrap();
         for (source, kind) in [("invalid wgsl", "WGSL"), ("fn unused() {}", "pipeline")] {
             let err =
                 Gpu::pipeline(&gpu.device, TextureFormat::Rgba8UnormSrgb, source).unwrap_err();
