@@ -70,10 +70,21 @@ impl World {
             .flatten()
             .map(|(&e, v)| (e, v))
     }
+    /// Iterate the smaller column in slot order, preserving the requested tuple order.
     pub fn query_pair<A: 'static, B: 'static>(&self) -> impl Iterator<Item = (Entity, &A, &B)> {
-        let other = self.column::<B>();
-        self.query::<A>()
-            .filter_map(move |(e, a)| Some((e, a, other?.get(&e)?)))
+        let columns = self.column::<A>().zip(self.column::<B>());
+        columns.into_iter().flat_map(|(a, b)| {
+            let scan_a = a.len() <= b.len();
+            let mut left = a.iter();
+            let mut right = b.iter();
+            std::iter::from_fn(move || {
+                if scan_a {
+                    left.find_map(|(&e, value)| Some((e, value, b.get(&e)?)))
+                } else {
+                    right.find_map(|(&e, value)| Some((e, a.get(&e)?, value)))
+                }
+            })
+        })
     }
     pub fn insert_resource<T: 'static>(&mut self, value: T) -> Option<T> {
         self.resources
