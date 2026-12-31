@@ -6,7 +6,7 @@ A lightweight, modular, AI-native game engine written in Rust.
 
 Orvett aims to let people and coding agents build, inspect and test games through the same engine APIs. Local games and simulations must work offline without telemetry, subscriptions or AI services.
 
-## 0.1.1 · Phase 1 · unreleased
+## 0.1.2 · Phase 1 · unreleased
 
 Orvett runs headless simulations by default and offers an optional desktop window host. It includes a custom generational ECS, typed resources, ordered systems, startup plugins, explicit frame timing, bounded fixed updates and structured lifecycle logs. APIs may change. Input, physics, networking, procedural generation, an editor and AI inspection tools are planned.
 
@@ -31,6 +31,7 @@ Use a checkout containing the foundation. The first example exits at frame 3. Th
 ## Optional GPU rendering
 
 Run `cargo run -p orvett --features render --example clear_color`. Append `-- --offscreen frame.png` to render without a window. Both paths require a compatible adapter. The default build needs neither wgpu nor winit.
+Use `--example triangle` for an interpolated three-color WGSL triangle.
 
 ## Open a desktop window
 

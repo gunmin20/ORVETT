@@ -1,6 +1,6 @@
 # Project status
 
-**0.1.1 · Phase 1 · unreleased**. Six engine libraries and optional graphics examples. The default facade uses only local crates. A fresh Cargo cache needs [registry preparation](DEVELOPMENT.md) for optional dependency resolution.
+**0.1.2 · Phase 1 · unreleased**. Six engine libraries and optional graphics examples. The default facade uses only local crates. A fresh Cargo cache needs [registry preparation](DEVELOPMENT.md) for optional dependency resolution.
 
 - The window feature enables winit 0.30.13 through orvett-window. The desktop host publishes physical size, supplies elapsed time and handles pause, resume and shutdown. The render feature adds wgpu presentation and offscreen readback.
 - Core tracks frame time, tick count and fractional carry. FrameDiagnostics reports due, executed, dropped, pending and cancelled steps.
@@ -9,6 +9,7 @@
 - WorldStats exposes live entities, registered component types and resource counts. ComponentStats and typed counts support on-demand inspection without reading stored values.
 
 ## Validation
+0.1.2 passed three GPU tests including invalid WGSL, missing pipeline entry points and interpolated triangle coverage. Xvfb showed distinct background and triangle colors after resize.
 
 0.1.1 passed the offscreen clear test and Xvfb smoke run on Mesa 25.0.7 lavapipe (Vulkan CPU, llvmpipe LLVM 19.1.7). Three X11 pixel samples after resizing to 640×360 were #2161b3.
 
@@ -32,6 +33,6 @@ The query rule is conservative for larger columns at 10–12.5% density. Measure
 
 Accepted plugins run synchronously and can still panic. Checked registration guards lifecycle state only. A sequence of registrations does not roll back earlier successes.
 
-**Recommended next milestone — 0.1.2.** Add a WGSL triangle pipeline and verify shader failures.
+**Recommended next milestone — 0.1.3.** Support indexed meshes and reusable GPU buffers.
 
 Validate Windows and macOS when hosts are available. See the [roadmap](ROADMAP.md).

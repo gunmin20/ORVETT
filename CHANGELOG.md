@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2 (unreleased)
+
+- Added a WGSL triangle example, a retained color pipeline and recoverable shader and pipeline validation errors.
+
 ## 0.1.1 (unreleased)
 
 - Added optional wgpu surface rendering, resize and recovery handling, a clear_color example and offscreen PNG capture.
