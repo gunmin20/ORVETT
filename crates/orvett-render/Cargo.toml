@@ -11,7 +11,8 @@ workspace = true
 
 [dependencies]
 wgpu = { workspace = true, optional = true }
+bytemuck = {workspace=true,optional=true}
 pollster = { workspace = true, optional = true }
 
 [features]
-gpu = ["dep:wgpu", "dep:pollster"]
+gpu = ["dep:bytemuck","dep:wgpu", "dep:pollster"]

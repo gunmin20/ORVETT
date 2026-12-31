@@ -1,6 +1,13 @@
-use super::Scene;
+use super::{Scene, Vertex};
 use std::{fmt, sync::mpsc};
+use wgpu::util::DeviceExt;
 use wgpu::*;
+
+struct GpuMesh {
+    vertices: Buffer,
+    indices: Buffer,
+    count: u32,
+}
 
 #[derive(Debug)]
 pub struct RenderError(String);
@@ -15,6 +22,7 @@ struct Gpu {
     device: Device,
     queue: Queue,
     clear: Color,
+    meshes: Vec<GpuMesh>,
     pipeline: Option<RenderPipeline>,
 }
 
@@ -47,6 +55,7 @@ impl Gpu {
             Self {
                 device,
                 queue,
+                meshes: Vec::new(),
                 pipeline: None,
                 clear: Color { r, g, b, a: 1. },
             },
@@ -55,12 +64,32 @@ impl Gpu {
     }
 
     fn prepare(&mut self, scene: &Scene, format: TextureFormat) -> Result<(), RenderError> {
-        if scene.triangle {
+        if !scene.meshes.is_empty() {
             self.pipeline = Some(Self::pipeline(
                 &self.device,
                 format,
-                include_str!("triangle.wgsl"),
+                include_str!("color.wgsl"),
             )?);
+        }
+        let limit = self.device.limits().max_buffer_size;
+        for mesh in &scene.meshes {
+            let vertices = bytemuck::cast_slice(mesh.vertices());
+            let indices = bytemuck::cast_slice(mesh.indices());
+            if vertices.len().max(indices.len()) as u64 > limit {
+                return Err(RenderError("mesh exceeds device buffer limit".into()));
+            }
+            let upload = |contents, usage| {
+                self.device.create_buffer_init(&util::BufferInitDescriptor {
+                    label: None,
+                    contents,
+                    usage,
+                })
+            };
+            self.meshes.push(GpuMesh {
+                vertices: upload(vertices, BufferUsages::VERTEX),
+                indices: upload(indices, BufferUsages::INDEX),
+                count: mesh.indices().len() as u32,
+            });
         }
         Ok(())
     }
@@ -86,7 +115,11 @@ impl Gpu {
                 module: &module,
                 entry_point: Some("vs_main"),
                 compilation_options: Default::default(),
-                buffers: &[],
+                buffers: &[VertexBufferLayout {
+                    array_stride: size_of::<Vertex>() as u64,
+                    step_mode: VertexStepMode::Vertex,
+                    attributes: &vertex_attr_array![0=>Float32x2,1=>Float32x3],
+                }],
             },
             fragment: Some(FragmentState {
                 module: &module,
@@ -122,7 +155,11 @@ impl Gpu {
             });
             if let Some(pipeline) = &self.pipeline {
                 pass.set_pipeline(pipeline);
-                pass.draw(0..3, 0..1);
+                for mesh in &self.meshes {
+                    pass.set_vertex_buffer(0, mesh.vertices.slice(..));
+                    pass.set_index_buffer(mesh.indices.slice(..), IndexFormat::Uint32);
+                    pass.draw_indexed(0..mesh.count, 0, 0..1);
+                }
             }
         }
         encoder
@@ -311,5 +348,34 @@ mod tests {
                 Gpu::pipeline(&gpu.device, TextureFormat::Rgba8UnormSrgb, source).unwrap_err();
             assert!(err.to_string().contains(kind));
         }
+    }
+    #[test]
+    #[ignore = "requires an adapter"]
+    fn indexed_quads_cover_both_halves_and_overlap_in_order() {
+        use crate::Mesh;
+        let quad = |left, right, color| {
+            Mesh::new(
+                [[left, 0.8], [right, 0.8], [right, -0.8], [left, -0.8]]
+                    .map(|p| Vertex::new(p, color))
+                    .to_vec(),
+                vec![0, 1, 2, 0, 2, 3],
+            )
+            .unwrap()
+        };
+        let mut scene = Scene::clear([0.; 3]);
+        scene.meshes.push(quad(-0.9, 0.3, [1., 0., 0.]));
+        scene.meshes.push(quad(-0.3, 0.9, [0., 1., 0.]));
+        let image = render_rgba(&scene, 100, 80).unwrap();
+        for y in 10..70 {
+            for x in 6..94 {
+                let expected = if x < 35 {
+                    [255, 0, 0, 255]
+                } else {
+                    [0, 255, 0, 255]
+                };
+                assert_eq!(image[(y * 100 + x) * 4..][..4], expected, "({x},{y})");
+            }
+        }
+        assert_eq!(image[..4], [0, 0, 0, 255]);
     }
 }

@@ -20,7 +20,7 @@ pub mod prelude {
     };
     pub use orvett_ecs::{ComponentStats, Entity, InvalidEntity, World, WorldStats};
     #[cfg(feature = "render")]
-    pub use orvett_render::{RenderError, Scene, render_rgba};
+    pub use orvett_render::{Mesh, MeshError, RenderError, Scene, Vertex, render_rgba};
     #[cfg(feature = "render")]
     pub use orvett_window::run_rendered;
     #[cfg(feature = "window")]
