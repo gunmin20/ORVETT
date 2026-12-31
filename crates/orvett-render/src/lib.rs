@@ -1,4 +1,8 @@
-//! Static colored geometry with an optional GPU backend.
+//! 2D geometry with optional GPU rendering.
+mod camera;
+pub use camera::{Camera2D, CameraError, Transform2D};
+pub use glam::{Mat4, Vec2};
+use orvett_ecs::{Entity, World};
 
 /// Clip-space XY position and linear RGB color.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -37,6 +41,9 @@ impl std::error::Error for MeshError {}
 /// An immutable, validated list of indexed triangles.
 #[derive(Debug)]
 pub struct Mesh {
+    pub transform: Transform2D,
+    /// Optional source of the model transform.
+    pub entity: Option<Entity>,
     vertices: Vec<Vertex>,
     indices: Vec<u32>,
 }
@@ -58,7 +65,12 @@ impl Mesh {
         {
             return Err(MeshError::NonFiniteVertex);
         }
-        Ok(Self { vertices, indices })
+        Ok(Self {
+            vertices,
+            indices,
+            transform: Transform2D::default(),
+            entity: None,
+        })
     }
     pub fn vertices(&self) -> &[Vertex] {
         &self.vertices
@@ -73,13 +85,29 @@ impl Mesh {
 pub struct Scene {
     /// Linear RGB in the range 0..=1.
     pub background: [f64; 3],
+    pub camera: Option<Camera2D>,
     pub meshes: Vec<Mesh>,
 }
 
 impl Scene {
+    /// Extract presentation state without advancing simulation.
+    pub fn extract(&mut self, world: &World) {
+        if let Some(camera) = world.resource::<Camera2D>() {
+            self.camera = Some(*camera);
+        }
+        for mesh in &mut self.meshes {
+            if let Some(e) = mesh.entity {
+                mesh.transform = world.get::<Transform2D>(e).copied().unwrap_or(Transform2D {
+                    scale: Vec2::ZERO,
+                    ..Default::default()
+                });
+            }
+        }
+    }
     pub fn clear(background: [f64; 3]) -> Self {
         Self {
             background,
+            camera: None,
             meshes: Vec::new(),
         }
     }

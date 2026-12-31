@@ -10,6 +10,8 @@ publish = false
 workspace = true
 
 [dependencies]
+glam.workspace = true
+orvett-ecs.workspace = true
 wgpu = { workspace = true, optional = true }
 bytemuck = {workspace=true,optional=true}
 pollster = { workspace = true, optional = true }
