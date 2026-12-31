@@ -1,4 +1,101 @@
 //! World-scoped generational entities and typed storage.
+use std::{
+    any::{Any, TypeId},
+    collections::{BTreeMap, HashMap},
+};
+
+type Column<T> = BTreeMap<Entity, T>;
+trait Store: Any {
+    fn erase(&mut self, entity: Entity);
+}
+impl<T: 'static> Store for Column<T> {
+    fn erase(&mut self, entity: Entity) {
+        self.remove(&entity);
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct InvalidEntity(pub Entity);
+impl std::fmt::Display for InvalidEntity {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "invalid entity {:?}", self.0)
+    }
+}
+impl std::error::Error for InvalidEntity {}
+
+impl World {
+    fn column<T: 'static>(&self) -> Option<&Column<T>> {
+        let store: &dyn Any = self.components.get(&TypeId::of::<T>())?.as_ref();
+        store.downcast_ref()
+    }
+    fn column_mut<T: 'static>(&mut self) -> Option<&mut Column<T>> {
+        let store: &mut dyn Any = self.components.get_mut(&TypeId::of::<T>())?.as_mut();
+        store.downcast_mut()
+    }
+    /// Optional pre-registration. Insertion registers a new type automatically.
+    pub fn register<T: 'static>(&mut self) {
+        self.components
+            .entry(TypeId::of::<T>())
+            .or_insert_with(|| Box::new(Column::<T>::new()));
+    }
+    pub fn insert<T: 'static>(&mut self, e: Entity, value: T) -> Result<Option<T>, InvalidEntity> {
+        if !self.contains(e) {
+            return Err(InvalidEntity(e));
+        }
+        self.register::<T>();
+        Ok(self
+            .column_mut::<T>()
+            .expect("registered column")
+            .insert(e, value))
+    }
+    pub fn get<T: 'static>(&self, e: Entity) -> Option<&T> {
+        self.column()?.get(&e)
+    }
+    pub fn get_mut<T: 'static>(&mut self, e: Entity) -> Option<&mut T> {
+        self.column_mut()?.get_mut(&e)
+    }
+    pub fn remove<T: 'static>(&mut self, e: Entity) -> Option<T> {
+        self.column_mut()?.remove(&e)
+    }
+    /// Iterates in ascending slot order.
+    pub fn query<T: 'static>(&self) -> impl Iterator<Item = (Entity, &T)> {
+        self.column::<T>()
+            .into_iter()
+            .flatten()
+            .map(|(&e, v)| (e, v))
+    }
+    pub fn query_mut<T: 'static>(&mut self) -> impl Iterator<Item = (Entity, &mut T)> {
+        self.column_mut::<T>()
+            .into_iter()
+            .flatten()
+            .map(|(&e, v)| (e, v))
+    }
+    pub fn query_pair<A: 'static, B: 'static>(&self) -> impl Iterator<Item = (Entity, &A, &B)> {
+        let other = self.column::<B>();
+        self.query::<A>()
+            .filter_map(move |(e, a)| Some((e, a, other?.get(&e)?)))
+    }
+    pub fn insert_resource<T: 'static>(&mut self, value: T) -> Option<T> {
+        self.resources
+            .insert(TypeId::of::<T>(), Box::new(value))?
+            .downcast()
+            .ok()
+            .map(|v| *v)
+    }
+    pub fn resource<T: 'static>(&self) -> Option<&T> {
+        self.resources.get(&TypeId::of::<T>())?.downcast_ref()
+    }
+    pub fn resource_mut<T: 'static>(&mut self) -> Option<&mut T> {
+        self.resources.get_mut(&TypeId::of::<T>())?.downcast_mut()
+    }
+    pub fn remove_resource<T: 'static>(&mut self) -> Option<T> {
+        self.resources
+            .remove(&TypeId::of::<T>())?
+            .downcast()
+            .ok()
+            .map(|v| *v)
+    }
+}
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// Process-local handle. Never persist this as a save-game identifier.
@@ -16,6 +113,8 @@ struct Slot {
 }
 
 pub struct World {
+    components: HashMap<TypeId, Box<dyn Store>>,
+    resources: HashMap<TypeId, Box<dyn Any>>,
     id: usize,
     slots: Vec<Slot>,
     free: Vec<usize>,
@@ -25,10 +124,12 @@ impl Default for World {
     fn default() -> Self {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         let id = NEXT
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
             .expect("world identifiers exhausted");
         Self {
             id,
+            components: HashMap::new(),
+            resources: HashMap::new(),
             slots: Vec::new(),
             free: Vec::new(),
         }
@@ -61,6 +162,9 @@ impl World {
     pub fn despawn(&mut self, e: Entity) -> bool {
         if !self.contains(e) {
             return false;
+        }
+        for store in self.components.values_mut() {
+            store.erase(e);
         }
         let slot = &mut self.slots[e.index];
         slot.alive = false;
@@ -106,5 +210,51 @@ mod tests {
         e.generation = u64::MAX;
         assert!(w.despawn(e));
         assert_ne!(w.spawn().index, e.index);
+    }
+    #[test]
+    fn components_follow_lifetime() {
+        let mut w = World::default();
+        let e = w.spawn();
+        assert_eq!(w.insert(e, 1), Ok(None));
+        w.register::<i32>();
+        assert_eq!(w.insert(e, 2), Ok(Some(1)));
+        *w.get_mut::<i32>(e).unwrap() += 1;
+        assert_eq!(w.remove::<i32>(e), Some(3));
+        assert_eq!(w.get::<i32>(e), None);
+        w.insert(e, 4).unwrap();
+        w.despawn(e);
+        let next = w.spawn();
+        assert_eq!(w.get::<i32>(next), None);
+        assert_eq!(w.insert(e, 5), Err(InvalidEntity(e)));
+        assert!(w.get_mut::<i32>(e).is_none());
+        assert_eq!(w.query::<i32>().count(), 0);
+    }
+    #[test]
+    fn query_intersection_and_order() {
+        let mut w = World::default();
+        let a = w.spawn();
+        let b = w.spawn();
+        w.insert(b, 2).unwrap();
+        w.insert(a, 1).unwrap();
+        w.insert(b, true).unwrap();
+        for (_, v) in w.query_mut::<i32>() {
+            *v *= 2
+        }
+        assert_eq!(w.query::<i32>().collect::<Vec<_>>(), [(a, &2), (b, &4)]);
+        assert_eq!(
+            w.query_pair::<i32, bool>().collect::<Vec<_>>(),
+            [(b, &4, &true)]
+        );
+        assert_eq!(w.query::<u8>().count(), 0);
+    }
+    #[test]
+    fn resources_are_local() {
+        let mut w = World::default();
+        w.insert_resource(3);
+        *w.resource_mut::<i32>().unwrap() += 1;
+        assert_eq!(w.insert_resource(5), Some(4));
+        assert_eq!(World::default().resource::<i32>(), None);
+        assert_eq!(w.remove_resource::<i32>(), Some(5));
+        assert_eq!(w.resource::<i32>(), None);
     }
 }
