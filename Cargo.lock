@@ -4,35 +4,42 @@ version = 4
 
 [[package]]
 name = "diagnostics"
-version = "0.0.4"
+version = "0.0.5"
 dependencies = [
  "orvett",
 ]
 
 [[package]]
 name = "ecs_bench"
-version = "0.0.4"
+version = "0.0.5"
 dependencies = [
  "orvett",
 ]
 
 [[package]]
 name = "headless"
-version = "0.0.4"
+version = "0.0.5"
 dependencies = [
  "orvett",
 ]
 
 [[package]]
 name = "hello_orvett"
-version = "0.0.4"
+version = "0.0.5"
+dependencies = [
+ "orvett",
+]
+
+[[package]]
+name = "inspection"
+version = "0.0.5"
 dependencies = [
  "orvett",
 ]
 
 [[package]]
 name = "orvett"
-version = "0.0.4"
+version = "0.0.5"
 dependencies = [
  "orvett-app",
  "orvett-core",
@@ -41,7 +48,7 @@ dependencies = [
 
 [[package]]
 name = "orvett-app"
-version = "0.0.4"
+version = "0.0.5"
 dependencies = [
  "orvett-core",
  "orvett-ecs",
@@ -49,8 +56,8 @@ dependencies = [
 
 [[package]]
 name = "orvett-core"
-version = "0.0.4"
+version = "0.0.5"
 
 [[package]]
 name = "orvett-ecs"
-version = "0.0.4"
+version = "0.0.5"
