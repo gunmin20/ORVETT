@@ -81,18 +81,22 @@ pub fn setup(inputs: Inputs) -> App {
     app
 }
 
-pub fn finish(mut app: App) -> Vec<Checkpoint> {
+pub type Trace = [Checkpoint; TICKS];
+
+pub fn finish(mut app: App) -> Trace {
     assert_eq!(app.state(), Lifecycle::Stopped);
     let trace = app
         .world_mut()
         .remove_resource::<Vec<Checkpoint>>()
         .unwrap();
-    assert_eq!(trace.len(), TICKS);
+
     assert!(trace.iter().map(|c| c.tick).eq(1..=TICKS as u64));
     trace
+        .try_into()
+        .expect("expected exactly twelve checkpoints")
 }
 
-pub fn run(inputs: Inputs, batches: &[u64]) -> Result<Vec<Checkpoint>, EngineError> {
+pub fn run(inputs: Inputs, batches: &[u64]) -> Result<Trace, EngineError> {
     let mut app = setup(inputs);
     for &count in batches {
         if app.run_ticks(count)? == Lifecycle::Stopped {
@@ -100,4 +104,12 @@ pub fn run(inputs: Inputs, batches: &[u64]) -> Result<Vec<Checkpoint>, EngineErr
         }
     }
     Ok(finish(app))
+}
+
+pub fn first_difference(reference: &Trace, replay: &Trace) -> Option<(Checkpoint, Checkpoint)> {
+    reference
+        .iter()
+        .copied()
+        .zip(replay.iter().copied())
+        .find(|(a, b)| a != b)
 }

@@ -1,16 +1,48 @@
 //! Replay fixed-tick player inputs in independent headless applications.
 mod simulation;
-use simulation::{TICKS, parse_inputs, run};
+use simulation::{TICKS, first_difference, parse_inputs, run};
+use std::{env, fs, process::ExitCode};
 
 const SCRIPT: &str = include_str!("../inputs.txt");
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let mut args = env::args_os().skip(1);
+    let path = args.next();
+    if args.next().is_some() {
+        return Err("usage: scenario [candidate.txt]".into());
+    }
     let inputs = parse_inputs(SCRIPT)?;
+    let candidate = if let Some(path) = &path {
+        parse_inputs(&fs::read_to_string(path)?)?
+    } else {
+        parse_inputs(include_str!("../changed.txt"))?
+    };
+
     let reference = run(inputs, &[TICKS as u64])?;
     let split = run(inputs, &[0, 3, 1, 2, 0, 5, 1])?;
     assert_eq!(reference, split);
-    println!("matched {} checkpoints", reference.len());
-    Ok(())
+    println!("baseline matched {} checkpoints", reference.len());
+
+    let replay = run(candidate, &[1; TICKS])?;
+    if let Some((expected, actual)) = first_difference(&reference, &replay) {
+        println!(
+            "first difference tick={} expected=({}, {}) actual=({}, {})",
+            expected.tick,
+            expected.motion.position,
+            expected.motion.velocity,
+            actual.motion.position,
+            actual.motion.velocity
+        );
+        if path.is_some() {
+            return Ok(ExitCode::from(2));
+        }
+        assert_eq!(expected.tick, 7);
+    } else if path.is_some() {
+        println!("candidate matched {} checkpoints", replay.len());
+    } else {
+        return Err("expected the demonstration input to diverge".into());
+    }
+    Ok(ExitCode::SUCCESS)
 }
 
 #[cfg(test)]
