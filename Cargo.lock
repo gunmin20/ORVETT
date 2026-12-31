@@ -3,22 +3,29 @@
 version = 4
 
 [[package]]
+name = "diagnostics"
+version = "0.0.2"
+dependencies = [
+ "orvett",
+]
+
+[[package]]
 name = "headless"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "orvett",
 ]
 
 [[package]]
 name = "hello_orvett"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "orvett",
 ]
 
 [[package]]
 name = "orvett"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "orvett-app",
  "orvett-core",
@@ -27,7 +34,7 @@ dependencies = [
 
 [[package]]
 name = "orvett-app"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "orvett-core",
  "orvett-ecs",
@@ -35,8 +42,8 @@ dependencies = [
 
 [[package]]
 name = "orvett-core"
-version = "0.0.1"
+version = "0.0.2"
 
 [[package]]
 name = "orvett-ecs"
-version = "0.0.1"
+version = "0.0.2"
