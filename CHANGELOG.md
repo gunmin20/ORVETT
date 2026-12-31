@@ -1,0 +1,48 @@
+# Changelog
+
+## 0.1.0 (unreleased)
+
+- Added optional desktop window hosting using winit, elapsed-time stepping and a physical WindowSize resource.
+- Added resize, suspend, resume and shutdown tests plus an opt-in window example with automatic exit.
+
+## 0.0.8 (unreleased)
+
+- Added Clock::interpolation_alpha() for display interpolation from fractional time.
+- Added a headless presentation binary and tests for zero-tick frames, multi-tick frames, capped catch-up, cancellation and simulation independence across frame schedules.
+
+## 0.0.7 (unreleased)
+
+- Added a headless integer scenario with tick-indexed text inputs, per-tick checkpoints, first-divergence reporting and candidate file comparisons.
+- Tested batch boundaries, fractional stepping, early exit and rejected registration. The public engine API is unchanged.
+
+## 0.0.6 (unreleased)
+
+- Added checked registration for plugins, ordinary systems and fallible systems. RegistrationError exposes the lifecycle state and the requested system stage when applicable.
+- Preserved the existing convenience methods and added a headless example that continues after a rejected registration.
+
+## 0.0.5 (unreleased)
+
+- Added live entity, component type and resource totals, typed counts and read-only component metadata through the prelude.
+- Added a headless inspection example, lifecycle and churn tests, and clustered pair measurements.
+
+## 0.0.4 (unreleased)
+
+- Compare pair traversal strategies on 54 layouts, including disjoint and nearly equal columns.
+- Merge sorted columns within a four-to-one size ratio. Preserve the public API, tuple order and ascending entity order.
+
+## 0.0.3 (unreleased)
+
+- Added headless ECS measurements, CSV summaries and correctness checks.
+- Improved pair traversal for sparse and equally sized columns while retaining slot order and tuple types.
+
+## 0.0.2 (unreleased)
+
+- Added per-frame fixed-step counts, cancellation tracking and a headless diagnostics example.
+- Added fallible systems and ordered failure reports including cleanup failures.
+- Breaking changes include a Result from App::shutdown and removal of Copy from EngineError.
+
+## 0.0.1 (unreleased)
+
+- Added a Rust workspace, public prelude and headless application lifecycle with ordered systems, plugins and structured event logging.
+- Added bounded fixed-step timing, generational entities, component queries and world-local resources.
+- Added runnable movement and simulation examples, regression tests and English and Korean getting-started guides.

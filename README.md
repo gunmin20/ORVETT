@@ -1,2 +1,115 @@
-# orvett
+# Orvett Engine
+
+[한국어](README.ko.md) · [Project status](docs/PROJECT_STATUS.md) · [Roadmap](docs/ROADMAP.md)
+
 A lightweight, modular, AI-native game engine written in Rust.
+
+Orvett aims to let people and coding agents build, inspect and test games through the same engine APIs. Local games and simulations must work offline without telemetry, subscriptions or AI services.
+
+## 0.1.0 · Phase 1 · unreleased
+
+Orvett runs headless simulations by default and offers an optional desktop window host. It includes a custom generational ECS, typed resources, ordered systems, startup plugins, explicit frame timing, bounded fixed updates and structured lifecycle logs. APIs may change. Rendering, input, physics, networking, procedural generation, an editor and AI inspection tools are planned.
+
+Applications import the `orvett` facade. `orvett-app` owns the schedule, a clock from `orvett-core` and a world from `orvett-ecs`. See [Architecture](docs/ARCHITECTURE.md).
+
+## Run locally
+
+Install [rustup](https://rustup.rs/) and Git. The toolchain file selects stable Rust, rustfmt and Clippy. The default engine builds without compiling winit. Cargo may need registry access on a fresh machine, including for optional dependency metadata. See [offline setup](docs/DEVELOPMENT.md).
+
+```sh
+git clone https://github.com/gunmin20/orvett.git
+cd orvett
+cargo build --workspace
+cargo test --workspace
+cargo run -p hello_orvett
+cargo run -p headless
+cargo run -p diagnostics
+```
+
+Use a checkout containing the foundation. The first example exits at frame 3. The second asserts a distance of 1,500 after 500 ticks. All three run without a display.
+
+## Open a desktop window
+
+On a desktop, run `cargo run -p orvett --features window --example window`. Close the window to shut down. Append `-- --smoke` for automatic shutdown after three fixed ticks. This milestone creates a blank window and reports client size changes in the terminal. GPU rendering is planned.
+
+With the `window` feature enabled, run the host once from the main thread.
+
+```rust
+use orvett::prelude::*;
+
+fn main() -> Result<(), WindowError> {
+    let mut app = App::default();
+    run_window(&mut app, WindowConfig::default())
+}
+```
+
+## Count simulation ticks
+
+In a workspace binary with `orvett.workspace = true` under `[dependencies]`, use the following main function.
+
+```rust
+use orvett::prelude::*;
+
+fn main() -> Result<(), EngineError> {
+    let mut app = App::default();
+    app.world_mut().insert_resource(0_u64);
+    app.add_system(Stage::FixedUpdate, |world, _| {
+        *world.resource_mut::<u64>().unwrap() += 1;
+    });
+    app.run_ticks(10)?;
+    app.shutdown()?;
+    assert_eq!(app.world().resource::<u64>(), Some(&10));
+    Ok(())
+}
+```
+
+## Platforms and contributions
+
+Linux x86_64 passed headless checks and an X11 window smoke test under Xvfb in Codex Cloud. Windows x86_64 and macOS on Apple Silicon and x86_64 are unverified targets. Android and WebAssembly are future targets.
+
+Read [Contributing](CONTRIBUTING.md), run the [checks](docs/TESTING.md) and submit a focused pull request with tests and documentation. [MIT license](LICENSE).
+
+## Inspect timing and handle failures
+
+The diagnostics example simulates a late frame. Read `app.clock().diagnostics()` after stepping or `ctx.clock.diagnostics()` in a system. Of nine due ticks, five exceed the limit, two execute and two are cancelled on exit. Each frame replaces the counts.
+
+Use `add_fallible_system` for systems returning `Result<(), E>` where E implements Display. The host returns `EngineError::Systems` after cleanup. When migrating from 0.0.1, handle `app.shutdown()?` and borrow or clone errors where needed because EngineError no longer implements Copy.
+
+## Measure ECS workloads
+
+Run `cargo run --release -p ecs_bench` for CSV timing summaries of spawn, despawn, updates and three pair queries. Each sample verifies its results outside the timed sections. Pair queries preserve entity and tuple order while selecting a traversal based on component counts. See [Performance](docs/PERFORMANCE.md) for the inputs, limitations and recorded Cloud measurements.
+
+In 0.0.4, pair queries merge ordered columns when the smaller holds at least a quarter as many entries as the larger. Below that ratio they scan the smaller column and look up each key. The [comparison procedure](docs/TESTING.md) includes disjoint sets and columns differing by one entry.
+
+## Inspect a world
+
+Run `cargo run -p inspection` to compare counts before and after a temporary entity expires. For an existing app, use these read-only calls.
+
+```rust
+let world = app.world();
+let totals = world.stats();
+println!("live entities = {}", totals.entities);
+for column in world.component_stats() {
+    println!("{} = {}", column.type_name, column.count);
+}
+```
+
+The totals include registered component types and current resources. For a specific component, `world.component_count::<T>()` returns `None` before registration and `Some(0)` when registered but empty. Inspection runs on demand and never reads component values.
+
+## Handle late registration
+
+Run `cargo run -p registration` to see an app reject a late reset and continue counting. When configuration timing depends on external input, use `try_add_plugin`, `try_add_system` or `try_add_fallible_system`. Each returns `Result<&mut App, RegistrationError>`. Only Ready accepts registration. Running and Stopped return the current state and, for systems, the requested stage.
+
+The existing `add_*` methods still panic on late registration. A system accepted by `try_add_fallible_system` can later return an execution error, reported through `EngineError::Systems`.
+
+## Replay a headless scenario
+
+Run `cargo run -p scenario` to verify all 12 position and velocity checkpoints across independent apps. The demo then changes one input and confirms the first difference at tick 7.
+
+To compare your own file, copy [inputs.txt](examples/scenario/inputs.txt), edit it and run `cargo run -p scenario -- candidate.txt`. Each line contains a tick from 1 to 12 and a signed velocity change, separated by whitespace. Use increasing ticks. Missing ticks add zero. The candidate is compared with the embedded baseline. Exit codes are 0 for a match, 2 for divergence and 1 for an input error. See [Testing](docs/TESTING.md) for details.
+
+## Preview motion without a display
+
+Run `cargo run -p scenario --bin presentation`. This second binary prints previous, current and displayed positions for seven frames. It checks all 12 simulation checkpoints against a separate run. The original `cargo run -p scenario` command still runs the input comparison.
+
+Use `app.clock().interpolation_alpha()` after stepping to blend the two latest fixed-tick samples. At a tick boundary the weight is zero, so the display shows the previous position. This introduces one fixed interval of display latency. The example keeps display calculations outside the ECS and needs no graphics backend.

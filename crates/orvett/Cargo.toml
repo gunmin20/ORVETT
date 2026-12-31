@@ -1,0 +1,23 @@
+[package]
+name = "orvett"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+orvett-core.workspace = true
+orvett-ecs.workspace = true
+orvett-app.workspace = true
+orvett-window = { workspace = true, optional = true, features = ["native"] }
+
+[features]
+window = ["dep:orvett-window"]
+
+[[example]]
+name = "window"
+required-features = ["window"]
