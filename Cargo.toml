@@ -3,12 +3,14 @@ members = ["crates/*", "examples/*"]
 resolver = "3"
 
 [workspace.package]
-version = "0.0.8"
+version = "0.1.0"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/gunmin20/orvett"
 
 [workspace.dependencies]
+orvett-window = { path = "crates/orvett-window" }
+winit = "0.30.12"
 orvett = { path = "crates/orvett" }
 orvett-app = { path = "crates/orvett-app" }
 orvett-core = { path = "crates/orvett-core" }
