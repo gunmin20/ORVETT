@@ -68,13 +68,11 @@ impl App {
             shutdown: Schedule::default(),
             logger: Box::new(|event| {
                 use std::io::Write;
-                let _ = writeln!(
-                    std::io::stderr(),
-                    "level=INFO event=lifecycle state={:?} frame={} tick={}",
-                    event.state,
-                    event.frame,
-                    event.tick
+                let line = format!(
+                    "level=INFO event=lifecycle state={:?} frame={} tick={}\n",
+                    event.state, event.frame, event.tick
                 );
+                let _ = std::io::stderr().write_all(line.as_bytes());
             }),
         }
     }
