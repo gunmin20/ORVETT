@@ -1,9 +1,6 @@
 //! Replay fixed-tick player inputs in independent headless applications.
-mod simulation;
-use simulation::{TICKS, first_difference, parse_inputs, run};
+use scenario::{SCRIPT, TICKS, first_difference, parse_inputs, run};
 use std::{env, fs, process::ExitCode};
-
-const SCRIPT: &str = include_str!("../inputs.txt");
 
 fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
     let mut args = env::args_os().skip(1);
@@ -120,13 +117,13 @@ mod tests {
     fn fractional_frames_and_catch_up_match_single_steps() {
         use std::time::Duration;
         let inputs = parse_inputs(SCRIPT).unwrap();
-        let mut app = simulation::setup(inputs);
+        let mut app = scenario::setup(inputs);
         for ms in [35, 65, 250, 50, 400, 400] {
             app.step(Duration::from_millis(ms)).unwrap();
             assert_eq!(app.clock().diagnostics().dropped, 0);
         }
         assert_eq!(app.clock().frame(), 6);
-        assert_eq!(simulation::finish(app), run(inputs, &[1; TICKS]).unwrap());
+        assert_eq!(scenario::finish(app), run(inputs, &[1; TICKS]).unwrap());
     }
 
     #[test]
@@ -166,32 +163,30 @@ mod tests {
         use std::time::Duration;
         let inputs = parse_inputs(SCRIPT).unwrap();
         let reference = run(inputs, &[12]).unwrap();
-        let mut app = simulation::setup(inputs);
+        let mut app = scenario::setup(inputs);
         app.step(Duration::from_millis(975)).unwrap();
         assert_eq!(app.clock().diagnostics().dropped, 5);
         assert_eq!(app.clock().tick(), 4);
         assert_eq!(app.clock().remainder(), Duration::from_millis(75));
         assert_eq!(
-            app.world()
-                .resource::<Vec<simulation::Checkpoint>>()
-                .unwrap(),
+            app.world().resource::<Vec<scenario::Checkpoint>>().unwrap(),
             &reference[..4]
         );
         app.step(Duration::from_millis(25)).unwrap();
         assert_eq!(app.clock().tick(), 5);
         app.run_ticks(7).unwrap();
-        assert_eq!(simulation::finish(app), reference);
+        assert_eq!(scenario::finish(app), reference);
     }
 
     #[test]
     fn exit_during_catch_up_keeps_the_last_checkpoint() {
         use std::time::Duration;
         let inputs = parse_inputs(SCRIPT).unwrap();
-        let mut app = simulation::setup(inputs);
+        let mut app = scenario::setup(inputs);
         app.run_ticks(11).unwrap();
         app.step(Duration::from_millis(650)).unwrap();
         let d = app.clock().diagnostics();
         assert_eq!((d.executed, d.dropped, d.cancelled), (1, 2, 3));
-        assert_eq!(simulation::finish(app), run(inputs, &[12]).unwrap());
+        assert_eq!(scenario::finish(app), run(inputs, &[12]).unwrap());
     }
 }

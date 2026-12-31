@@ -1,5 +1,8 @@
+//! Shared integer fixture for the scenario and presentation examples.
+
 use orvett::prelude::*;
 
+pub const SCRIPT: &str = include_str!("../inputs.txt");
 pub const TICKS: usize = 12;
 pub type Inputs = [i32; TICKS];
 
