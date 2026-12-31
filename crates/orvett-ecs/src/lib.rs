@@ -74,14 +74,24 @@ impl World {
     pub fn query_pair<A: 'static, B: 'static>(&self) -> impl Iterator<Item = (Entity, &A, &B)> {
         let columns = self.column::<A>().zip(self.column::<B>());
         columns.into_iter().flat_map(|(a, b)| {
-            let scan_a = a.len() <= b.len();
+            use std::cmp::Ordering;
+            let sizes = a.len().cmp(&b.len());
             let mut left = a.iter();
             let mut right = b.iter();
-            std::iter::from_fn(move || {
-                if scan_a {
-                    left.find_map(|(&e, value)| Some((e, value, b.get(&e)?)))
-                } else {
-                    right.find_map(|(&e, value)| Some((e, a.get(&e)?, value)))
+            std::iter::from_fn(move || match sizes {
+                Ordering::Less => left.find_map(|(&e, value)| Some((e, value, b.get(&e)?))),
+                Ordering::Greater => right.find_map(|(&e, value)| Some((e, a.get(&e)?, value))),
+                Ordering::Equal => {
+                    // Merge the ordered streams. Equal lengths need not imply equal keys.
+                    let mut x = left.next()?;
+                    let mut y = right.next()?;
+                    loop {
+                        match x.0.cmp(y.0) {
+                            Ordering::Less => x = left.next()?,
+                            Ordering::Greater => y = right.next()?,
+                            Ordering::Equal => return Some((*x.0, x.1, y.1)),
+                        }
+                    }
                 }
             })
         })

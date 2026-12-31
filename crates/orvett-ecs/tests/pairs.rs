@@ -58,3 +58,21 @@ fn absent_empty_and_same_type_columns() {
         [(e, &42, &42)]
     );
 }
+
+#[test]
+fn equal_length_columns_can_have_different_keys() {
+    let mut world = World::default();
+    let ids: Vec<_> = (0..10).map(|_| world.spawn()).collect();
+    for i in [0, 1, 4, 5, 7, 9] {
+        world.insert(ids[i], i).unwrap();
+    }
+    for i in [1, 2, 3, 5, 6, 8] {
+        world.insert(ids[i], true).unwrap();
+    }
+    let mut pairs = world.query_pair::<usize, bool>();
+    assert_eq!(pairs.next(), Some((ids[1], &1, &true)));
+    assert_eq!(pairs.next(), Some((ids[5], &5, &true)));
+    assert_eq!(pairs.next(), None);
+    assert_eq!(pairs.next(), None);
+    assert_eq!(world.query_pair::<bool, usize>().count(), 2);
+}
