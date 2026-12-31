@@ -222,12 +222,17 @@ impl ApplicationHandler for Host<'_> {
             #[cfg(feature = "render")]
             WindowEvent::RedrawRequested => {
                 let window = self.window.as_ref().unwrap();
-                if let Some(renderer) = &self.renderer
+                if let (Some(renderer), Some(scene)) = (&mut self.renderer, &mut self.scene)
                     && window.is_minimized() != Some(true)
-                    && let Err(e) = renderer.draw(|| window.pre_present_notify())
                 {
-                    self.error = Some(WindowError::Render(e));
-                    events.exit();
+                    scene.extract(self.driver.app.world());
+                    if let Err(e) = renderer
+                        .update(scene)
+                        .and_then(|_| renderer.draw(|| window.pre_present_notify()))
+                    {
+                        self.error = Some(WindowError::Render(e));
+                        events.exit();
+                    }
                 }
             }
             _ => (),

@@ -1,3 +1,5 @@
+@group(0) @binding(0) var<uniform> mvp: mat4x4f;
+
 struct VertexOutput {
     @builtin(position) position: vec4f,
     @location(0) color: vec3f,
@@ -5,7 +7,7 @@ struct VertexOutput {
 
 @vertex
 fn vs_main(@location(0) position: vec2f, @location(1) color: vec3f) -> VertexOutput {
-    return VertexOutput(vec4f(position, 0.0, 1.0), color);
+    return VertexOutput(mvp * vec4f(position, 0.0, 1.0), color);
 }
 
 @fragment
