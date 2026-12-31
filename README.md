@@ -6,7 +6,9 @@ A lightweight, modular, AI-native game engine written in Rust.
 
 Orvett aims to let people and coding agents build, inspect and test games through the same engine APIs. Local games and simulations must work offline without telemetry, subscriptions or AI services.
 
-## 0.1.3 · Phase 1 · unreleased
+## 0.1.4 · Phase 1 · unreleased
+
+Added Transform2D, Camera2D and aspect-correct ECS mesh rendering. See [2D rendering](docs/RENDERING.md).
 
 Orvett runs headless simulations by default and offers an optional desktop window host. It includes a custom generational ECS, typed resources, ordered systems, startup plugins, explicit frame timing, bounded fixed updates and structured lifecycle logs. APIs may change. Input, physics, networking, procedural generation, an editor and AI inspection tools are planned.
 
@@ -33,7 +35,7 @@ Use a checkout containing the foundation. The first example exits at frame 3. Th
 Run `cargo run -p orvett --features render --example clear_color`. Append `-- --offscreen frame.png` to render without a window. Both paths require a compatible adapter. The default build needs neither wgpu nor winit.
 Use `--example triangle` for an interpolated three-color WGSL triangle.
 
-Try `--example quad` for an indexed rectangle or `--example multiple_shapes` for overlapping meshes. With `render`, pass a scene to `run_rendered(&mut app, WindowConfig::default(), Scene::triangle())`. Mesh positions are in clip space. Resizing scales the image with the window.
+Try `--example quad` for an indexed rectangle or `--example multiple_shapes` for overlapping meshes. With `render`, pass a scene to `run_rendered(&mut app, WindowConfig::default(), Scene::triangle())`. Without a camera, mesh positions remain in clip space and resizing scales the image with the window.
 
 ![Multiple indexed meshes rendered with Vulkan lavapipe](docs/images/multiple_shapes.png)
 

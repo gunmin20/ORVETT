@@ -4,7 +4,9 @@
 
 오브벳은 Rust로 개발하는 경량 모듈형 게임 엔진입니다. 사람과 AI 에이전트가 같은 API로 게임을 만들고 실행 상태를 살펴보며 테스트할 수 있도록 설계합니다. 인터넷 연결, 사용 정보 전송, 유료 구독이나 AI 서비스 없이도 게임과 시뮬레이션을 실행할 수 있어야 합니다.
 
-## 0.1.3 · 1단계 · 미출시
+## 0.1.4 · 1단계 · 미출시
+
+Transform2D와 Camera2D를 추가했습니다. 카메라를 사용하는 장면에서 창 크기가 바뀌어도 도형의 비율을 유지합니다. [2D 렌더링](docs/RENDERING.md)
 
 기본 실행 방식은 헤드리스 시뮬레이션이며 데스크톱 창 기능을 선택적으로 켤 수 있습니다. 세대 번호를 사용하는 자체 ECS, 타입별 리소스, 등록 순서대로 실행되는 시스템, 플러그인, 수동 프레임 진행, 처리 횟수가 제한된 고정 업데이트, 구조화된 생명주기 로그를 구현했습니다. 공개 API는 실험 단계입니다. 입력, 물리, 네트워크, 절차적 생성, 에디터와 AI 기반 상태 검사 도구는 향후 계획입니다.
 
@@ -31,7 +33,7 @@ cargo run -p diagnostics
 GPU 렌더링을 사용하려면 `cargo run -p orvett --features render --example clear_color`를 실행하세요. 명령 끝에 `-- --offscreen frame.png`를 붙이면 창 없이 이미지를 저장합니다. 두 방식 모두 호환 어댑터가 필요합니다. 기본 빌드에는 wgpu와 winit이 포함되지 않습니다.
 `--example triangle`을 사용하면 WGSL 셰이더가 세 꼭짓점의 색을 보간하는 삼각형을 그립니다.
 
-`--example quad`는 인덱스를 공유하는 사각형을, `--example multiple_shapes`는 여러 메시를 겹친 풍경을 그립니다. `render` 기능을 켠 뒤 `run_rendered(&mut app, WindowConfig::default(), Scene::triangle())`으로 장면을 표시할 수 있습니다. 정점 위치는 클립 공간 좌표이며 창 크기에 따라 그림의 가로와 세로가 각각 조정됩니다.
+`--example quad`는 인덱스를 공유하는 사각형을, `--example multiple_shapes`는 여러 메시를 겹친 풍경을 그립니다. `render` 기능을 켠 뒤 `run_rendered(&mut app, WindowConfig::default(), Scene::triangle())`으로 장면을 표시할 수 있습니다. 카메라를 생략하면 정점 위치는 클립 공간 좌표이며 창 크기에 따라 그림의 가로와 세로가 각각 조정됩니다.
 
 ![Vulkan lavapipe로 렌더링한 여러 메시](docs/images/multiple_shapes.png)
 

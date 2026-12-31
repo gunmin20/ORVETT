@@ -82,3 +82,7 @@ A Scene owns a linear RGB clear color and an ordered list of immutable meshes. M
 The host retains CPU geometry for resume. On initialization the renderer validates WGSL and the target-specific pipeline under separate wgpu error scopes. It uploads one vertex and one index buffer per mesh. Each redraw acquires a texture, creates a view and encoder, clears once and issues indexed draws in insertion order. Later geometry covers earlier geometry. No mesh arrays, GPU buffers or pipelines are rebuilt per frame or on ordinary resize. Resizing changes the viewport aspect ratio. There is no camera or depth buffer yet.
 
 For one-shot capture, render_rgba returns tightly packed top-to-bottom bytes. The facade's capture_png adds sRGB metadata. Both are blocking diagnostics and create a fresh device per call.
+
+## 0.1.4 camera
+
+The host extracts mesh transforms and an optional camera from the existing World at redraw. Each mesh has a persistent model-view-projection uniform. Offscreen captures share the same transform path. See [coordinates and matrix order](RENDERING.md).
