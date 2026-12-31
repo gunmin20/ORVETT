@@ -160,4 +160,38 @@ mod tests {
             assert_eq!(trace[TICKS - 1].motion.position, 78 * i64::from(change));
         }
     }
+
+    #[test]
+    fn dropped_intervals_do_not_skip_inputs_or_create_checkpoints() {
+        use std::time::Duration;
+        let inputs = parse_inputs(SCRIPT).unwrap();
+        let reference = run(inputs, &[12]).unwrap();
+        let mut app = simulation::setup(inputs);
+        app.step(Duration::from_millis(975)).unwrap();
+        assert_eq!(app.clock().diagnostics().dropped, 5);
+        assert_eq!(app.clock().tick(), 4);
+        assert_eq!(app.clock().remainder(), Duration::from_millis(75));
+        assert_eq!(
+            app.world()
+                .resource::<Vec<simulation::Checkpoint>>()
+                .unwrap(),
+            &reference[..4]
+        );
+        app.step(Duration::from_millis(25)).unwrap();
+        assert_eq!(app.clock().tick(), 5);
+        app.run_ticks(7).unwrap();
+        assert_eq!(simulation::finish(app), reference);
+    }
+
+    #[test]
+    fn exit_during_catch_up_keeps_the_last_checkpoint() {
+        use std::time::Duration;
+        let inputs = parse_inputs(SCRIPT).unwrap();
+        let mut app = simulation::setup(inputs);
+        app.run_ticks(11).unwrap();
+        app.step(Duration::from_millis(650)).unwrap();
+        let d = app.clock().diagnostics();
+        assert_eq!((d.executed, d.dropped, d.cancelled), (1, 2, 3));
+        assert_eq!(simulation::finish(app), run(inputs, &[12]).unwrap());
+    }
 }
