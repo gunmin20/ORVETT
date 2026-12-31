@@ -62,3 +62,19 @@ pub(crate) fn apply(input: &mut Input, event: &WindowEvent) {
         input.release(button)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn zero_width_breaks_pointer_continuity() {
+        let mut input = Input::default();
+        input.move_to([12., 20.]);
+        apply(
+            &mut input,
+            &WindowEvent::Resized(winit::dpi::PhysicalSize::new(0, 480)),
+        );
+        input.move_to([800., 300.]);
+        assert_eq!(input.mouse_delta(), [0.; 2]);
+    }
+}
