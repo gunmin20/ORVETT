@@ -9,6 +9,7 @@ license = "MIT"
 repository = "https://github.com/gunmin20/orvett"
 
 [workspace.dependencies]
+orvett-app = { path = "crates/orvett-app" }
 orvett-core = { path = "crates/orvett-core" }
 orvett-ecs = { path = "crates/orvett-ecs" }
 
