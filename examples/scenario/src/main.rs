@@ -93,4 +93,71 @@ mod tests {
                 .eq(expected)
         );
     }
+
+    #[test]
+    fn all_batch_partitions_agree() {
+        let inputs = parse_inputs(SCRIPT).unwrap();
+        let expected = run(inputs, &[12]).unwrap();
+        // Each of the eleven gaps can independently end a batch.
+        for cuts in 0..(1 << (TICKS - 1)) {
+            let mut batches = Vec::new();
+            let mut start = 0;
+            for tick in 1..=TICKS {
+                if tick == TICKS || cuts & (1 << (tick - 1)) != 0 {
+                    batches.push((tick - start) as u64);
+                    start = tick;
+                }
+            }
+            assert_eq!(
+                run(inputs, &batches).unwrap(),
+                expected,
+                "batches={batches:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn fractional_frames_and_catch_up_match_single_steps() {
+        use std::time::Duration;
+        let inputs = parse_inputs(SCRIPT).unwrap();
+        let mut app = simulation::setup(inputs);
+        for ms in [35, 65, 250, 50, 400, 400] {
+            app.step(Duration::from_millis(ms)).unwrap();
+            assert_eq!(app.clock().diagnostics().dropped, 0);
+        }
+        assert_eq!(app.clock().frame(), 6);
+        assert_eq!(simulation::finish(app), run(inputs, &[1; TICKS]).unwrap());
+    }
+
+    #[test]
+    fn each_changed_input_is_detected_on_its_own_tick() {
+        let inputs = parse_inputs(SCRIPT).unwrap();
+        let reference = run(inputs, &[12]).unwrap();
+        assert_eq!(first_difference(&reference, &reference), None);
+        for index in 0..TICKS {
+            let mut changed = inputs;
+            changed[index] += 1;
+            let replay = run(changed, &[5, 7]).unwrap();
+            let (before, after) = first_difference(&reference, &replay).unwrap();
+            assert_eq!(before.tick, index as u64 + 1);
+            assert_eq!(after.motion.position, before.motion.position + 1);
+            assert_eq!(after.motion.velocity, before.motion.velocity + 1);
+        }
+    }
+
+    #[test]
+    fn transient_difference_survives_reconvergence() {
+        let baseline = run([0; TICKS], &[12]).unwrap();
+        let replay = run(parse_inputs("3 1\n4 -2\n5 1").unwrap(), &[3, 9]).unwrap();
+        assert_eq!(baseline[4..], replay[4..]);
+        assert_eq!(first_difference(&baseline, &replay).unwrap().0.tick, 3);
+    }
+
+    #[test]
+    fn extreme_impulses_fit_the_fixed_horizon() {
+        for change in [i32::MIN, i32::MAX] {
+            let trace = run([change; TICKS], &[100]).unwrap();
+            assert_eq!(trace[TICKS - 1].motion.position, 78 * i64::from(change));
+        }
+    }
 }
