@@ -23,9 +23,9 @@ pub mod prelude {
     pub use orvett_input::{ActionMap, Button, Input, KeyCode, MouseButton};
     #[cfg(feature = "render")]
     pub use orvett_render::{
-        AtlasRegion, Camera2D, CameraError, Filter, Mat4, Mesh, MeshError, RenderError, Scene,
-        Sprite, SpriteSheet, Texture, TextureAtlas, TextureError, TexturedQuad, Transform2D, Vec2,
-        Vertex, render_rgba,
+        AnimationClip, AnimationFrame, AnimationPlayer, AtlasRegion, Camera2D, CameraError, Filter,
+        Mat4, Mesh, MeshError, Playback, RenderError, Scene, Sprite, SpriteSheet, Texture,
+        TextureAtlas, TextureError, TexturedQuad, Transform2D, Vec2, Vertex, render_rgba,
     };
     #[cfg(feature = "render")]
     pub use orvett_window::run_rendered;
