@@ -4,8 +4,11 @@
 
 오브벳은 Rust로 개발하는 경량 모듈형 게임 엔진입니다. 사람과 AI 에이전트가 같은 API로 게임을 만들고 실행 상태를 살펴보며 테스트할 수 있도록 설계합니다. 인터넷 연결, 사용 정보 전송, 유료 구독이나 AI 서비스 없이도 게임과 시뮬레이션을 실행할 수 있어야 합니다.
 
-## 0.1.8 · 1단계 · 미출시
-n`cargo run -p orvett --features render --example animated_character`로 [고정 틱 애니메이션](docs/ANIMATION.md)을 실행하세요.
+## 0.1.9 · 1단계 · 미출시
+
+이동 충돌과 트리거는 [2D 충돌 문서](docs/COLLISION.md)를 참고하세요.
+
+`cargo run -p orvett --features render --example animated_character`로 [고정 틱 애니메이션](docs/ANIMATION.md)을 실행하세요.
 
 택배 로봇을 WASD 또는 방향키로 이동해 보세요. 휠로 확대·축소하고 R로 초기화하며 ESC로 종료합니다. 커서가 창 밖으로 나가도 아직 처리하지 않은 휠 입력은 유지됩니다. 예제는 픽셀 그림을 직접 생성하며 게임에서 사용하는 ECS, 입력, 렌더링 API로 동작합니다.
 

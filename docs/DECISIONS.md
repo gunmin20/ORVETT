@@ -72,3 +72,7 @@
 - Keep sprite ownership in the existing World. Extract into a reusable render list keyed by layer and entity. Draw order takes precedence over texture grouping.
 - Track image identity with weak references. Let GPU bind groups own views and samplers until no live handle references the pixels. Reuse instance storage, updating from the first changed instance to the last.
 - The demo uses hand-authored pixel rows and deterministic terrain generated in Rust. Camera tracking rounds to world units and the courier uses a texel-boundary pivot to align its odd-sized bitmap with physical pixels at the reference resolution.
+
+## 0.1.8 and 0.1.9
+
+Store atlas rectangles on texture views to preserve Sprite literals and share image bindings. Keep animation progression in simulation ticks. Use glam in the headless collision library to share vectors without a renderer. A sorted X sweep avoids spatial hash cell tuning and handles large scenery without multi-cell insertion. Revisit indexing if moving-body scans dominate gameplay.

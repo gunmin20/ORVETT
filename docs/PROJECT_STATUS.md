@@ -1,6 +1,6 @@
 # Project status
 
-**0.1.8 · Phase 1 · unreleased**. Seven engine libraries and optional graphics examples. The default facade uses only local crates. A fresh Cargo cache needs [registry preparation](DEVELOPMENT.md) for optional dependency resolution.
+**0.1.9 · Phase 1 · unreleased**. Eight engine libraries and optional graphics examples. The default facade uses glam for headless collision and local engine crates. A fresh Cargo cache needs [registry preparation](DEVELOPMENT.md) for optional dependency resolution.
 
 - The window feature enables winit 0.30.13 through orvett-window. The desktop host publishes physical size, supplies elapsed time and handles pause, resume and shutdown. The render feature adds wgpu presentation and offscreen readback.
 - Static scenes support indexed triangles, linear RGB vertex colors and ordered opaque drawing. The desktop host reuses the pipeline and GPU buffers across redraws and resizes. Offscreen capture supports RGBA readback and PNG export.
@@ -15,7 +15,11 @@
 
 - 0.1.8 — [Atlas animation](ANIMATION.md) supports arbitrary rectangles, grid sheets and fixed-tick playback.
 
+- 0.1.9 — [Collision](COLLISION.md) adds sweep events, sensors and kinematic sliding.
+
 ## Validation
+
+0.1.9 passed five collision cases, the release sweep probe, all-feature Clippy and workspace tests, three camera readbacks and three collision example captures.
 
 0.1.8 passed all-feature workspace tests, the three camera adapter cases and offscreen capture of all three new examples.
 
@@ -72,6 +76,6 @@ Meshes have static geometry and dynamic transforms. Only camera-free scenes stre
 
 One active camera per scene. No sprite culling yet. Input exposes a subset of physical keys. Repeated edges in one stage interval coalesce. The example bounds movement but has no collision or item collection. Fractional zoom can yield uneven pixel widths.
 
-**Recommended next milestone — 0.1.9.** Add headless collision queries, kinematic movement and contact events.
+**Recommended next milestone — 0.2.0.** Build a playable collection game with input replay.
 
 Validate Windows and macOS when hosts are available. See the [roadmap](ROADMAP.md).
