@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0 (unreleased)
+
+- Added Orvett Meadow, a 40×28 collection game with twelve pickups, a gated exit, pause, restart and input-only victory replay.
+- Fixed shallow initial penetration and tangential movement at box seams.
+
 ## 0.1.9 (unreleased)
 
 - Added headless collider queries, swept movement, layers, triggers and three examples.

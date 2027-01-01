@@ -76,3 +76,7 @@
 ## 0.1.8 and 0.1.9
 
 Store atlas rectangles on texture views to preserve Sprite literals and share image bindings. Keep animation progression in simulation ticks. Use glam in the headless collision library to share vectors without a renderer. A sorted X sweep avoids spatial hash cell tuning and handles large scenery without multi-cell insertion. Revisit indexing if moving-body scans dominate gameplay.
+
+## 0.2.0
+
+Keep the map generator, HUD, collectibles and routing in the example. Triggers report swept pickup IDs so a fast crossing still collects an item. Gate victory requires an endpoint overlap after the last pickup. Use a separate game tick for pause and victory so the host can continue handling input and resize events.

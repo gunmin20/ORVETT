@@ -6,7 +6,22 @@ A lightweight, modular, AI-native game engine written in Rust.
 
 Orvett aims to let people and coding agents build, inspect and test games through the same engine APIs. Local games and simulations must work offline without telemetry, subscriptions or AI services.
 
-## 0.1.9 · Phase 1 · unreleased
+## 0.2.0 · Phase 1 · unreleased
+
+### Orvett Meadow
+
+![Orvett Meadow at the crossroads](docs/images/meadow.png)
+
+Collect 12 gems and reach the northeast gate. Move with WASD or arrows, hold Shift to run and scroll to zoom. P pauses, R restarts and Escape exits. The first command opens the game. The second plays through it using injected keys without a display or GPU.
+
+```sh
+cargo run -p orvett --features render --example meadow
+cargo run -p orvett --features render --example meadow -- --scripted
+```
+
+[Modify the map and replay](docs/GAMEPLAY.md) · [Original pixel art](docs/ASSETS.md)
+
+### More 2D examples
 
 See [2D collision](docs/COLLISION.md) for swept movement and triggers.
 

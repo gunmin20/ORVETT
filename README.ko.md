@@ -4,7 +4,22 @@
 
 오브벳은 Rust로 개발하는 경량 모듈형 게임 엔진입니다. 사람과 AI 에이전트가 같은 API로 게임을 만들고 실행 상태를 살펴보며 테스트할 수 있도록 설계합니다. 인터넷 연결, 사용 정보 전송, 유료 구독이나 AI 서비스 없이도 게임과 시뮬레이션을 실행할 수 있어야 합니다.
 
-## 0.1.9 · 1단계 · 미출시
+## 0.2.0 · 1단계 · 미출시
+
+### 오브벳 메도우
+
+![오브벳 메도우의 시작 지점](docs/images/meadow.png)
+
+보석 12개를 모아 북동쪽 출구로 이동하세요. WASD 또는 방향키로 이동하고 Shift로 달리며 휠로 확대·축소합니다. P는 일시정지, R은 재시작, ESC는 종료입니다. 첫 명령은 게임 창을 열고 두 번째 명령은 화면과 GPU 없이 키 입력으로 게임을 끝까지 진행합니다.
+
+```sh
+cargo run -p orvett --features render --example meadow
+cargo run -p orvett --features render --example meadow -- --scripted
+```
+
+[맵 편집 및 자동 플레이](docs/GAMEPLAY.md) · [직접 제작한 픽셀 아트](docs/ASSETS.md)
+
+### 다른 2D 예제
 
 이동 충돌과 트리거는 [2D 충돌 문서](docs/COLLISION.md)를 참고하세요.
 
