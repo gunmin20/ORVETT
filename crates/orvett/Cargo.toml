@@ -102,3 +102,7 @@ required-features = ["render"]
 [[example]]
 name = "collision_playground"
 required-features = ["render"]
+
+[[example]]
+name = "meadow"
+required-features = ["render"]
