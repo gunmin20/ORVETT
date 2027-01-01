@@ -267,3 +267,63 @@ mod tests {
         assert!(AudioClip::wav(b"oops").is_err());
     }
 }
+
+/// Optional ffplay sink. A slow or unavailable device never stalls simulation.
+pub struct AudioOutput {
+    child: std::process::Child,
+    tx: std::sync::mpsc::SyncSender<[f32; 800]>,
+}
+impl AudioOutput {
+    pub fn open() -> std::io::Result<Self> {
+        use std::io::Write;
+        use std::process::{Command, Stdio};
+        let mut child = Command::new("ffplay")
+            .args([
+                "-loglevel",
+                "error",
+                "-nodisp",
+                "-autoexit",
+                "-f",
+                "f32le",
+                "-ar",
+                "48000",
+                "-ac",
+                "1",
+                "-i",
+                "pipe:0",
+            ])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .spawn()?;
+        let mut pipe = child.stdin.take().unwrap();
+        let (tx, rx) = std::sync::mpsc::sync_channel::<[f32; 800]>(6);
+        let spawn = std::thread::Builder::new()
+            .name("orvett-output".into())
+            .spawn(move || {
+                let mut bytes = [0; 3200];
+                for block in rx {
+                    for (chunk, v) in bytes.as_chunks_mut::<4>().0.iter_mut().zip(block) {
+                        *chunk = v.to_le_bytes();
+                    }
+                    if pipe.write_all(&bytes).is_err() {
+                        break;
+                    }
+                }
+            });
+        if let Err(e) = spawn {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(e);
+        }
+        Ok(Self { child, tx })
+    }
+    pub fn submit(&self, block: [f32; 800]) -> bool {
+        self.tx.try_send(block).is_ok()
+    }
+}
+impl Drop for AudioOutput {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}

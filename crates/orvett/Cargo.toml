@@ -135,3 +135,15 @@ required-features = ["render"]
 [[example]]
 name = "scene_switching"
 required-features = ["render"]
+
+[[example]]
+name = "audio_basic"
+required-features = ["audio"]
+
+[[example]]
+name = "audio_mixer"
+required-features = ["audio"]
+
+[[example]]
+name = "audio_offline"
+required-features = ["audio"]

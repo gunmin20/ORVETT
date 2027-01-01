@@ -7,6 +7,11 @@ mod hero;
 mod map;
 #[path = "meadow/replay.rs"]
 mod replay;
+#[cfg(feature = "audio")]
+#[path = "meadow/sound.rs"]
+mod sound;
+#[cfg(feature = "audio")]
+mod sounds;
 #[path = "meadow/ui.rs"]
 mod ui;
 use map::*;
@@ -72,6 +77,8 @@ fn setup(size: WindowSize) -> (App, Scene) {
         ..State::default()
     };
     let mut state = initial;
+    #[cfg(feature = "audio")]
+    w.insert_resource(sound::Effects::new());
     app.add_system(Stage::FixedUpdate, move |w, c| {
         let i = w.resource::<Input>().unwrap();
         if i.just_pressed(KeyCode::Escape) {
@@ -127,6 +134,10 @@ fn setup(size: WindowSize) -> (App, Scene) {
         camera.position = (state.position - center).clamp(-limit, limit).round() + center;
         hud.place(w, state, aspect);
         *w.resource_mut::<State>().unwrap() = state;
+        #[cfg(feature = "audio")]
+        w.resource_mut::<sound::Effects>()
+            .unwrap()
+            .advance(state, reset);
     });
     (app, Scene::clear([0.05, 0.17, 0.16]))
 }
@@ -139,6 +150,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let height = args.next().unwrap_or("540".into()).parse()?;
     let ticks = args.next().unwrap_or("1".into()).parse()?;
     let (mut app, mut scene) = setup(WindowSize { width, height });
+    #[cfg(feature = "audio")]
+    if mode.is_none() {
+        app.world_mut()
+            .resource_mut::<sound::Effects>()
+            .unwrap()
+            .connect();
+    }
     match mode.as_deref() {
         Some("--scripted") => {
             replay::play(&mut app, &mut scene, path.as_deref())?;
