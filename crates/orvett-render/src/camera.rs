@@ -31,7 +31,7 @@ impl Transform2D {
 pub struct CameraError;
 impl std::fmt::Display for CameraError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("camera requires a positive finite zoom, finite position and nonzero viewport")
+        f.write_str("camera requires a positive finite zoom, nonzero viewport and representable coordinates")
     }
 }
 impl std::error::Error for CameraError {}
@@ -70,14 +70,18 @@ impl Camera2D {
         }
         let sy = self.zoom / 270.;
         let sx = sy * (h as f32 / w as f32);
-        if !sx.is_finite() || sx == 0. {
+        let scale = Vec2::new(sx, sy);
+        if !scale.is_finite() || !scale.recip().is_finite() || !(scale * self.position).is_finite()
+        {
             return Err(CameraError);
         }
         Ok(Mat4::from_scale(Vec3::new(sx, sy, 1.)))
     }
     pub fn world_to_screen(self, p: Vec2, size: [u32; 2]) -> Result<Vec2, CameraError> {
         let ndc = (self.projection(size)? * self.view()).transform_point3(p.extend(0.));
-        Ok(Vec2::new((1. + ndc.x) * size[0] as f32, (1. - ndc.y) * size[1] as f32) * 0.5)
+        let screen =
+            Vec2::new(1. + ndc.x, 1. - ndc.y) * 0.5 * Vec2::new(size[0] as f32, size[1] as f32);
+        screen.is_finite().then_some(screen).ok_or(CameraError)
     }
     pub fn screen_to_world(self, p: Vec2, size: [u32; 2]) -> Result<Vec2, CameraError> {
         let m = self.projection(size)?;
@@ -85,7 +89,8 @@ impl Camera2D {
             2. * p.x / size[0] as f32 - 1.,
             1. - 2. * p.y / size[1] as f32,
         );
-        Ok(self.position + ndc / Vec2::new(m.x_axis.x, m.y_axis.y))
+        let world = self.position + ndc / Vec2::new(m.x_axis.x, m.y_axis.y);
+        world.is_finite().then_some(world).ok_or(CameraError)
     }
 }
 
@@ -128,5 +133,19 @@ mod tests {
         assert_eq!(camera.zoom(), 2.);
         assert!(camera.projection([0, 10]).is_err());
         assert!(camera.projection([10, 0]).is_err());
+    }
+
+    #[test]
+    fn reject_unrepresentable_coordinates() {
+        let mut c = Camera2D::default();
+        let size = [3440, 1440];
+        assert!(c.world_to_screen(Vec2::NAN, size).is_err());
+        assert!(c.screen_to_world(Vec2::INFINITY, size).is_err());
+        // Vertical extent fits f32, but half of the ultrawide horizontal extent overflows.
+        c.set_zoom(1.7e-36).unwrap();
+        assert!(c.screen_to_world(Vec2::ZERO, size).is_err());
+        c.set_zoom(540.).unwrap();
+        c.position.y = f32::MAX;
+        assert!(c.projection(size).is_err());
     }
 }
