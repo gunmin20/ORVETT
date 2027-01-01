@@ -22,7 +22,9 @@ fn sweep(a: Collider, b: Collider, v: Vec2) -> Option<(f32, Vec2)> {
         n[i] = -v[i].signum();
         let t = (n[i] * (h[i] + r) - p[i]) / v[i];
         let j = 1 - i;
-        if (p[j] + t * v[j]).abs() <= h[j] {
+        // A grazing box face at a tile seam has no inward crossing.
+        let side = p[j] + t * v[j];
+        if side.abs() < h[j] || (side.abs() == h[j] && (r > 0. || side * v[j] < 0.)) {
             record(t, n)
         }
     }
@@ -81,11 +83,15 @@ pub fn move_kinematic(world: &mut World, entity: Entity, mut delta: Vec2) -> Opt
         let mut time = 1.;
         let mut normal = Vec2::ZERO;
         for (_, b) in others().filter(|(_, b)| !b.trigger && !a.trigger) {
-            if let Some((n, d)) = a.contact(*b)
-                && d > penetration
-            {
-                penetration = d;
-                correction = n * d;
+            if let Some((n, d)) = a.contact(*b) {
+                if d > penetration && a.center + n * d != a.center {
+                    penetration = d;
+                    correction = n * d;
+                } else if d > 0. && n.dot(delta) < 0. {
+                    // A sub-ULP correction cannot advance the center, but must still block inward travel.
+                    normal = n;
+                    time = 0.;
+                }
             }
             if delta != Vec2::ZERO
                 && let Some((t, n)) = sweep(a, *b, delta)
@@ -95,7 +101,7 @@ pub fn move_kinematic(world: &mut World, entity: Entity, mut delta: Vec2) -> Opt
                 normal = n;
             }
         }
-        if penetration > 0.00001 {
+        if penetration > 0. {
             a.center += correction;
             result.blocked = true;
             continue;

@@ -136,3 +136,15 @@ fn sweep_cost() {
         );
     }
 }
+
+#[test]
+fn tiny_initial_overlap_cannot_tunnel_and_tile_seams_allow_sliding() {
+    let mut w = World::default();
+    let e = add(&mut w, Vec2::new(-1.999999, 0.), BOX);
+    add(&mut w, Vec2::ZERO, BOX);
+    assert!(move_kinematic(&mut w, e, Vec2::X * 40.).unwrap().blocked);
+    assert_eq!(pos(&w, e).x, -2.);
+    add(&mut w, Vec2::new(0., 2.), BOX);
+    move_kinematic(&mut w, e, Vec2::Y * 5.).unwrap();
+    assert_eq!(pos(&w, e), Vec2::new(-2., 5.));
+}
