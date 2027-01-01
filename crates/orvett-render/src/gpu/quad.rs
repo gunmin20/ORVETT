@@ -1,4 +1,5 @@
 use super::{Gpu, RenderError};
+use crate::texture::TextureKey;
 use crate::{Filter, Mat4, Texture as Image, TexturedQuad};
 use std::{cell::Cell, ops::Range};
 use wgpu::{
@@ -7,7 +8,7 @@ use wgpu::{
 };
 
 struct Binding {
-    image: Image,
+    image: TextureKey,
     group: BindGroup,
 }
 
@@ -95,11 +96,7 @@ impl Quads {
         queue: &Queue,
         image: &Image,
     ) -> Result<usize, RenderError> {
-        if let Some(id) = self
-            .bindings
-            .iter()
-            .position(|b| b.image.shares_pixels(image) && b.image.filter() == image.filter())
-        {
+        if let Some(id) = self.bindings.iter().position(|b| b.image.matches(image)) {
             return Ok(id);
         }
         let [width, height] = image.size();
@@ -156,7 +153,7 @@ impl Quads {
             ],
         });
         self.bindings.push(Binding {
-            image: image.clone(),
+            image: TextureKey::new(image),
             group,
         });
         Ok(self.bindings.len() - 1)
@@ -167,7 +164,9 @@ impl Quads {
         queue: &Queue,
         quads: impl Iterator<Item = &'a TexturedQuad>,
     ) -> Result<(), RenderError> {
-        self.staging.clear();
+        self.bindings.retain(|b| b.image.live());
+        let mut dirty = 0..0;
+        let mut count = 0;
         self.batches.clear();
         for q in quads {
             let id = self.binding(device, queue, &q.texture)?;
@@ -175,8 +174,8 @@ impl Quads {
             let extent = q.size * q.transform.scale;
             let t = q.transform.translation;
             let [r, g, b, a] = q.tint;
-            let n = self.staging.len() as u32;
-            self.staging.push([
+            let n = count as u32;
+            let instance = [
                 extent.x * c,
                 extent.x * s,
                 -extent.y * s,
@@ -187,7 +186,19 @@ impl Quads {
                 g,
                 b,
                 a,
-            ]);
+            ];
+            if self.staging.get(count) != Some(&instance) {
+                if dirty.is_empty() {
+                    dirty.start = count;
+                }
+                dirty.end = count + 1;
+                if count == self.staging.len() {
+                    self.staging.push(instance);
+                } else {
+                    self.staging[count] = instance;
+                }
+            }
+            count += 1;
             if let Some((prev, range)) = self.batches.last_mut()
                 && *prev == id
             {
@@ -196,19 +207,25 @@ impl Quads {
                 self.batches.push((id, n..n + 1));
             }
         }
-        let bytes = bytemuck::cast_slice(&self.staging);
-        let len = bytes.len() as u64;
+        self.staging.truncate(count);
+        let len = std::mem::size_of_val(self.staging.as_slice()) as u64;
         if len > device.limits().max_buffer_size {
             return Err(RenderError("instance data exceeds device limits".into()));
         }
         if len > self.instances.size() {
+            dirty = 0..count;
             self.instances = Self::buffer(
                 device,
                 len.next_power_of_two().min(device.limits().max_buffer_size),
             );
         }
-        if len > 0 {
-            queue.write_buffer(&self.instances, 0, bytes);
+        if !dirty.is_empty() {
+            let offset = dirty.start * size_of::<[f32; 10]>();
+            queue.write_buffer(
+                &self.instances,
+                offset as u64,
+                bytemuck::cast_slice(&self.staging[dirty]),
+            );
         }
         Ok(())
     }
@@ -287,5 +304,8 @@ mod tests {
             assert_eq!(q.bindings.len(), 2);
             assert_eq!(q.batches, [(0, 0..2), (1, 2..3), (0, 3..4)]);
         }
+        drop(b);
+        q.sync(&gpu.device, &gpu.queue, [&a].into_iter()).unwrap();
+        assert_eq!(q.bindings.len(), 1);
     }
 }

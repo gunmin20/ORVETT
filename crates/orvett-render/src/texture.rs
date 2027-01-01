@@ -17,6 +17,22 @@ struct Pixels {
 #[derive(Debug, Clone)]
 pub struct Texture(Arc<Pixels>, Filter);
 
+// Weak ownership lets the renderer discard bindings when an asset is replaced.
+#[cfg(feature = "gpu")]
+pub(crate) struct TextureKey(std::sync::Weak<Pixels>, Filter);
+#[cfg(feature = "gpu")]
+impl TextureKey {
+    pub fn new(t: &Texture) -> Self {
+        Self(Arc::downgrade(&t.0), t.1)
+    }
+    pub fn live(&self) -> bool {
+        self.0.strong_count() != 0
+    }
+    pub fn matches(&self, t: &Texture) -> bool {
+        self.0.as_ptr() == Arc::as_ptr(&t.0) && self.1 == t.1
+    }
+}
+
 #[derive(Debug)]
 pub enum TextureError {
     InvalidSize,
