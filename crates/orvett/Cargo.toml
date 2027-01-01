@@ -10,6 +10,7 @@ publish = false
 workspace = true
 
 [dependencies]
+orvett-audio = {workspace=true,optional=true}
 orvett-scene.workspace = true
 orvett-assets.workspace = true
 orvett-tilemap.workspace = true
@@ -23,6 +24,7 @@ orvett-app.workspace = true
 orvett-window = { workspace = true, optional = true, features = ["native"] }
 
 [features]
+audio=["dep:orvett-audio"]
 render = ["window", "orvett-window/render", "dep:orvett-render", "dep:png"]
 window = ["dep:orvett-window"]
 

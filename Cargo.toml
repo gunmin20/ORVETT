@@ -3,12 +3,14 @@ members = ["crates/*", "examples/*"]
 resolver = "3"
 
 [workspace.package]
-version = "0.2.3"
+version = "0.2.4"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/gunmin20/orvett"
 
 [workspace.dependencies]
+hound="3.5.1"
+orvett-audio = {path="crates/orvett-audio"}
 orvett-scene = {path="crates/orvett-scene"}
 orvett-assets = {path="crates/orvett-assets"}
 serde = {version="1",features=["derive"]}
