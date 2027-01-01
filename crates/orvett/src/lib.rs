@@ -1,3 +1,4 @@
+#![cfg_attr(feature="render",doc=include_str!("../../../docs/SPRITES.md"))]
 //! Public entry point for the Orvett Engine.
 //!
 //! ```
