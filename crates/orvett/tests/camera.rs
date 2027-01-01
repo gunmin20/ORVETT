@@ -149,9 +149,13 @@ fn culling_preserves_rotated_edge_pixels() {
     world.insert_resource(Camera2D::default());
     let mut scene = Scene::clear([0.; 3]);
     let tex = Texture::rgba(1, 1, vec![255; 4]).unwrap();
-    for x in [0., 999., 185.] {
+    for x in [0., 999., 275.] {
         let e = world.spawn();
-        let mut s = Sprite::new(tex.clone());
+        let mut s = Sprite::new(if x == 999. {
+            Texture::rgba(1, 1, vec![0; 4]).unwrap()
+        } else {
+            tex.clone()
+        });
         s.size = Vec2::splat(36.);
         s.anchor = Vec2::ZERO;
         world.insert(e, s).unwrap();
@@ -167,6 +171,7 @@ fn culling_preserves_rotated_edge_pixels() {
             .unwrap();
     }
     scene.extract(&world);
+    assert_eq!(scene.stats().draw_calls, 3);
     let pixels = render_rgba(&scene, 360, 360).unwrap();
     scene.extract_view(&world, [360, 360]);
     let st = scene.stats();
