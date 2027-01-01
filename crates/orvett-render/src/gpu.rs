@@ -130,11 +130,11 @@ impl Gpu {
         self.sync_quads(scene, format)
     }
     fn sync_quads(&mut self, scene: &Scene, format: TextureFormat) -> Result<(), RenderError> {
-        if self.quads.is_none() && !scene.quads.is_empty() {
+        if self.quads.is_none() && scene.textured_draws().next().is_some() {
             self.quads = Some(quad::Quads::new(&self.device, format)?);
         }
         if let Some(quads) = &mut self.quads {
-            quads.sync(&self.device, &self.queue, scene.quads.iter())?;
+            quads.sync(&self.device, &self.queue, scene.textured_draws())?;
         }
         Ok(())
     }

@@ -22,7 +22,7 @@ pub mod prelude {
     pub use orvett_input::{ActionMap, Button, Input, KeyCode, MouseButton};
     #[cfg(feature = "render")]
     pub use orvett_render::{
-        Camera2D, CameraError, Filter, Mat4, Mesh, MeshError, RenderError, Scene, Texture,
+        Camera2D, CameraError, Filter, Mat4, Mesh, MeshError, RenderError, Scene, Sprite, Texture,
         TextureError, TexturedQuad, Transform2D, Vec2, Vertex, render_rgba,
     };
     #[cfg(feature = "render")]

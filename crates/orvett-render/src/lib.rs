@@ -1,5 +1,7 @@
 //! 2D geometry with optional GPU rendering.
 mod camera;
+mod sprite;
+pub use sprite::Sprite;
 mod texture;
 pub use camera::{Camera2D, CameraError, Transform2D};
 pub use glam::{Mat4, Vec2};
@@ -90,11 +92,13 @@ pub struct Scene {
     pub camera: Option<Camera2D>,
     pub meshes: Vec<Mesh>,
     pub quads: Vec<TexturedQuad>,
+    sprites: Vec<(i32, Entity, TexturedQuad)>,
 }
 
 impl Scene {
     /// Extract presentation state without advancing simulation.
     pub fn extract(&mut self, world: &World) {
+        self.extract_sprites(world);
         if let Some(camera) = world.resource::<Camera2D>() {
             self.camera = Some(*camera);
         }
@@ -113,6 +117,7 @@ impl Scene {
             camera: None,
             meshes: Vec::new(),
             quads: Vec::new(),
+            sprites: Vec::new(),
         }
     }
     pub fn triangle() -> Self {
