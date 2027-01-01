@@ -99,3 +99,7 @@ Code revision `466a599`, Rust 1.101.0 on Linux x86_64, shared Cloud Xeon Platinu
 Sprites share a 4×4 white texture on a 100-column grid. Extraction uses one warmup and the median of 31 dev runs. The median of three 960×540 render_rgba calls includes device creation, upload and readback with Mesa 25.0.7 Vulkan lavapipe on the CPU. It excludes PNG encoding. Both dev probes used CARGO_PROFILE_DEV_DEBUG=0 and CARGO_INCREMENTAL=0.
 
 Collision uses a separate release build and non-overlapping unit circles four units apart on a 100-column grid. The sweep column measures Contacts::update including ECS extraction and sorting after a warmup, median of eleven runs. The comparison times one all-pairs geometry scan of an already extracted list. It supports pruning on this sparse layout. Crowded scenes, moving-body resolution and physical GPU frame rates cannot be inferred from these probes.
+
+## 0.2.5 release probes
+
+See [optimization notes](OPTIMIZATION.md) and [all ranges and medians](benchmarks/025.csv). The new sprite probe uses release CPU extraction. Keep the earlier dev offscreen measurements separate.
