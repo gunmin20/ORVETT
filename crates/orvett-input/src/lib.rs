@@ -159,6 +159,12 @@ impl Input {
             }
         }
     }
+    /// Forget the cursor baseline without discarding pending frame or tick input.
+    pub fn cursor_left(&mut self) {
+        self.position = None;
+    }
+
+    /// Discard pointer history and pending motion and scroll on a lifecycle reset.
     pub fn reset_pointer(&mut self) {
         self.position = None;
         for c in [&mut self.frame, &mut self.tick] {

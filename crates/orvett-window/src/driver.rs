@@ -31,7 +31,13 @@ impl<'a> Driver<'a> {
     }
 
     pub fn resize(&mut self, size: WindowSize, now: Instant) {
-        self.app.world_mut().insert_resource(size);
+        let previous = self.app.world_mut().insert_resource(size);
+        // Events may have arrived while simulation was paused at zero size.
+        if previous.is_some_and(|s| s.width == 0 || s.height == 0)
+            && let Some(input) = self.app.world_mut().resource_mut::<orvett_input::Input>()
+        {
+            input.reset_pointer();
+        }
         if !self.resumed || size.width == 0 || size.height == 0 {
             self.last = None;
         } else {
@@ -156,5 +162,29 @@ mod tests {
         assert!(matches!(h.advance(t), Err(EngineError::Systems(_))));
         h.close().unwrap();
         assert_eq!(h.app.world().resource::<u32>(), Some(&1));
+    }
+
+    #[test]
+    fn only_restore_from_zero_size_breaks_motion() {
+        use orvett_input::Input;
+        let mut app = configured_app();
+        app.world_mut().insert_resource(Input::default());
+        let mut h = Driver::new(&mut app);
+        let t = Instant::now();
+        h.resume(SIZE, t).unwrap();
+        h.resize(WindowSize { height: 0, ..SIZE }, t);
+        h.app
+            .world_mut()
+            .resource_mut::<Input>()
+            .unwrap()
+            .move_to([1., 2.]);
+        h.resize(SIZE, t);
+        let i = h.app.world_mut().resource_mut::<Input>().unwrap();
+        i.move_to([600., 300.]);
+        assert_eq!(i.mouse_delta(), [0.; 2]);
+        h.resize(WindowSize { width: 900, ..SIZE }, t);
+        let i = h.app.world_mut().resource_mut::<Input>().unwrap();
+        i.move_to([602., 301.]);
+        assert_eq!(i.mouse_delta(), [2., 1.]);
     }
 }

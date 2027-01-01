@@ -48,7 +48,8 @@ pub(crate) fn apply(input: &mut Input, event: &WindowEvent) {
             });
         }
         WindowEvent::Focused(active) => return input.focus(*active),
-        WindowEvent::Occluded(true) | WindowEvent::CursorLeft { .. } => {
+        WindowEvent::CursorLeft { .. } => return input.cursor_left(),
+        WindowEvent::Occluded(_) => {
             return input.reset_pointer();
         }
         WindowEvent::Resized(size) if size.width == 0 || size.height == 0 => {
@@ -76,5 +77,39 @@ mod tests {
         );
         input.move_to([800., 300.]);
         assert_eq!(input.mouse_delta(), [0.; 2]);
+    }
+
+    #[test]
+    fn exit_preserves_pending_motion_and_scroll_until_fixed_tick() {
+        let mut i = Input::default();
+        i.move_to([1., 3.]);
+        i.move_to([3., 6.]);
+        i.scroll([0., 1.]);
+        apply(
+            &mut i,
+            &WindowEvent::CursorLeft {
+                device_id: winit::event::DeviceId::dummy(),
+            },
+        );
+        assert_eq!(i.mouse_position(), None);
+        assert_eq!(i.wheel(), [0., 1.]);
+        i.end_frame();
+        i.move_to([100., 200.]);
+        i.begin_fixed();
+        assert_eq!(i.mouse_delta(), [2., 3.]);
+        assert_eq!(i.wheel(), [0., 1.]);
+        i.end_fixed();
+        i.begin_fixed();
+        assert_eq!(i.wheel(), [0.; 2]);
+    }
+
+    #[test]
+    fn restore_discards_hidden_cursor_samples() {
+        let mut i = Input::default();
+        apply(&mut i, &WindowEvent::Occluded(true));
+        i.move_to([1., 3.]);
+        apply(&mut i, &WindowEvent::Occluded(false));
+        i.move_to([100., 200.]);
+        assert_eq!(i.mouse_delta(), [0.; 2]);
     }
 }
