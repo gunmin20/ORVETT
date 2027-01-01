@@ -226,48 +226,6 @@ impl AudioEngine {
         }
     }
 }
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn gain_pause_limit_loop_and_completion() {
-        let mut m = AudioEngine::default();
-        m.settings.limit = 1;
-        m.set_bus(AudioBus::Master, 0.5);
-        m.set_bus(AudioBus::Sfx, 0.5);
-        let mut source = AudioSource::new(AudioClip::new(vec![1., -1.], 24000).unwrap());
-        let h = m.play(source.clone()).unwrap();
-        assert!(m.play(source.clone()).is_none());
-        m.pause(h);
-        let mut buf = [1.; 4];
-        m.mix(&mut buf);
-        assert_eq!(buf, [0.; 4]);
-        m.resume(h);
-        m.set_volume(h, 0.5);
-        m.mix(&mut buf);
-        assert_eq!(buf, [0.125, 0.125, -0.125, -0.125]);
-        assert_eq!(m.completed().collect::<Vec<_>>(), [h]);
-        assert_eq!(m.state(h), AudioState::Stopped);
-        source.looping = true;
-        let id = m.play(source).unwrap();
-        m.settings.muted = true;
-        m.mix(&mut buf);
-        assert_eq!(buf, [0.; 4]);
-        assert_eq!(m.state(id), AudioState::Playing);
-        m.stop(id);
-        assert_eq!(m.state(id), AudioState::Stopped);
-    }
-    #[test]
-    fn accepts_real_pcm_and_rejects_corruption() {
-        let p = std::env::temp_dir().join(format!("orvett-{}.wav", std::process::id()));
-        write_wav(&p, &[0.25, -0.25]).unwrap();
-        let c = AudioClip::wav(&std::fs::read(&p).unwrap()).unwrap();
-        assert!((c.samples()[0] - 0.25).abs() < 0.0001);
-        std::fs::remove_file(p).unwrap();
-        assert!(AudioClip::wav(b"oops").is_err());
-    }
-}
-
 /// Optional ffplay sink. A slow or unavailable device never stalls simulation.
 pub struct AudioOutput {
     child: std::process::Child,
@@ -325,5 +283,47 @@ impl Drop for AudioOutput {
     fn drop(&mut self) {
         let _ = self.child.kill();
         let _ = self.child.wait();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn gain_pause_limit_loop_and_completion() {
+        let mut m = AudioEngine::default();
+        m.settings.limit = 1;
+        m.set_bus(AudioBus::Master, 0.5);
+        m.set_bus(AudioBus::Sfx, 0.5);
+        let mut source = AudioSource::new(AudioClip::new(vec![1., -1.], 24000).unwrap());
+        let h = m.play(source.clone()).unwrap();
+        assert!(m.play(source.clone()).is_none());
+        m.pause(h);
+        let mut buf = [1.; 4];
+        m.mix(&mut buf);
+        assert_eq!(buf, [0.; 4]);
+        m.resume(h);
+        m.set_volume(h, 0.5);
+        m.mix(&mut buf);
+        assert_eq!(buf, [0.125, 0.125, -0.125, -0.125]);
+        assert_eq!(m.completed().collect::<Vec<_>>(), [h]);
+        assert_eq!(m.state(h), AudioState::Stopped);
+        source.looping = true;
+        let id = m.play(source).unwrap();
+        m.settings.muted = true;
+        m.mix(&mut buf);
+        assert_eq!(buf, [0.; 4]);
+        assert_eq!(m.state(id), AudioState::Playing);
+        m.stop(id);
+        assert_eq!(m.state(id), AudioState::Stopped);
+    }
+    #[test]
+    fn accepts_real_pcm_and_rejects_corruption() {
+        let p = std::env::temp_dir().join(format!("orvett-{}.wav", std::process::id()));
+        write_wav(&p, &[0.25, -0.25]).unwrap();
+        let c = AudioClip::wav(&std::fs::read(&p).unwrap()).unwrap();
+        assert!((c.samples()[0] - 0.25).abs() < 0.0001);
+        std::fs::remove_file(p).unwrap();
+        assert!(AudioClip::wav(b"oops").is_err());
     }
 }
