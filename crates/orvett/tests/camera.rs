@@ -181,7 +181,9 @@ fn culling_preserves_rotated_edge_pixels() {
     );
     assert!(
         pixels
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .enumerate()
             .any(|(i, p)| i % 360 > 340 && p[0] > 0)
     );
