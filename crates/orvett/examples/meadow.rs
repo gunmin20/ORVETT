@@ -45,7 +45,10 @@ fn setup(size: WindowSize) -> (App, Scene) {
     w.insert_resource(Input::default());
     w.insert_resource(State::default());
     w.insert_resource(Camera2D::default());
-    let map = map::load();
+    let mut assets = AssetServer::new(concat!(env!("CARGO_MANIFEST_DIR"), "/assets")).unwrap();
+    let handle = assets.load::<TileMap>("meadow.json").unwrap();
+    let map = assets.get(&handle).unwrap().clone();
+    w.insert_resource(assets);
     assert_eq!(
         (map.config().width, map.config().height, map.config().size),
         (WIDTH as u32, HEIGHT as u32, TILE)

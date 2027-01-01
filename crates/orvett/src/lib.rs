@@ -16,6 +16,7 @@
 
 pub mod prelude {
     pub use orvett_app::{App, Context, Plugin, RegistrationError, Stage, SystemFailure};
+    pub use orvett_assets::*;
     pub use orvett_collision::*;
     pub use orvett_core::{
         Clock, EngineConfig, EngineError, FrameDiagnostics, Lifecycle, LifecycleEvent,

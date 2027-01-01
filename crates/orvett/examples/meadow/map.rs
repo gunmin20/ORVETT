@@ -10,9 +10,6 @@ pub struct Places {
     pub exit: Cell,
     pub gems: [Cell; COUNT],
 }
-pub fn load() -> TileMap {
-    TileMap::from_json(include_bytes!("../../assets/meadow.json")).expect("validated Meadow map")
-}
 pub struct Gem(pub usize);
 pub fn point((x, y): Cell) -> Vec2 {
     Vec2::new(x as f32 + 0.5, -y as f32 - 0.5) * TILE
