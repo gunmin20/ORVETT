@@ -15,7 +15,7 @@ struct Pixels {
 }
 /// Clones share immutable, top-left-first sRGB pixels.
 #[derive(Debug, Clone)]
-pub struct Texture(Arc<Pixels>, Filter);
+pub struct Texture(Arc<Pixels>, Filter, pub(crate) crate::AtlasRegion);
 
 // Weak ownership lets the renderer discard bindings when an asset is replaced.
 #[cfg(feature = "gpu")]
@@ -73,6 +73,10 @@ impl Texture {
                 data,
             }),
             Filter::Nearest,
+            crate::AtlasRegion {
+                origin: [0, 0],
+                size: [width, height],
+            },
         ))
     }
     pub fn png(bytes: &[u8]) -> Result<Self, TextureError> {
@@ -101,6 +105,9 @@ impl Texture {
         Self::rgba(info.width, info.height, rgba)
     }
     pub fn size(&self) -> [u32; 2] {
+        self.2.size
+    }
+    pub fn image_size(&self) -> [u32; 2] {
         [self.0.width, self.0.height]
     }
     pub fn pixels(&self) -> &[u8] {

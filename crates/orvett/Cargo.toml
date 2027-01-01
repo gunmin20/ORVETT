@@ -10,6 +10,7 @@ publish = false
 workspace = true
 
 [dependencies]
+orvett-collision.workspace = true
 orvett-input.workspace = true
 png = { workspace = true, optional = true }
 orvett-render = { workspace = true, optional = true, features = ["gpu"] }
@@ -76,4 +77,32 @@ required-features = ["render"]
 
 [[example]]
 name = "sprite_playground"
+required-features = ["render"]
+
+[[example]]
+name = "sprite_atlas"
+required-features = ["render"]
+
+[[example]]
+name = "sprite_animation"
+required-features = ["render"]
+
+[[example]]
+name = "animated_character"
+required-features = ["render"]
+
+[[example]]
+name = "collision_basic"
+required-features = ["render"]
+
+[[example]]
+name = "collision_trigger"
+required-features = ["render"]
+
+[[example]]
+name = "collision_playground"
+required-features = ["render"]
+
+[[example]]
+name = "meadow"
 required-features = ["render"]

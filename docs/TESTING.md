@@ -85,7 +85,7 @@ cargo doc --workspace --all-features --no-deps
 cargo tree -p orvett --no-default-features
 ```
 
-The last command should show only local packages. Driver tests inject timestamps to check ordinary resize, zero-size pause, suspension, elapsed time, bounded catch-up, failure and shutdown. Validation tests reject invalid host requests before an OS event loop is created.
+The last command should show local packages and glam, without wgpu or winit. Driver tests inject timestamps to check ordinary resize, zero-size pause, suspension, elapsed time, bounded catch-up, failure and shutdown. Validation tests reject invalid host requests before an OS event loop is created.
 
 For a separate desktop smoke test run `cargo run -p orvett --features window --example window -- --smoke`. Expect one startup and one shutdown after three fixed ticks. On Linux with Xvfb and xauth installed, use `xvfb-run -a cargo run -p orvett --features window --example window -- --smoke`. Run without the smoke argument in a desktop session to verify resize and close. Check that the terminal reports updated physical dimensions and exactly one closed line. Timing and total frame count may vary.
 
@@ -125,3 +125,30 @@ done
 ```
 
 The two ignored commands need an adapter. Projection tests measure square bounds after eight ticks at four aspect ratios with one-pixel rounding tolerance. The playground test compares full RGBA frames before and after twenty ticks of injected D input. In a live window hold D, scroll, tap R and press Escape. Verify that the terrain moves, zoom changes, reset restores the starting composition and Escape runs shutdown. For a manual focus check, release D outside the window and return.
+
+## Atlas, animation and sizing
+
+Run `cargo test -p orvett-render` for tick and region validation. The camera adapter suite above includes linear filtering, flipped non-square regions and an off-center anchor. Run `cargo test -p orvett --features render --test scale -- --ignored --nocapture` on an adapter to measure extraction and full offscreen readback.
+
+## Meadow and collision
+
+```sh
+cargo check --workspace --all-targets --all-features
+cargo build --workspace --release
+cargo test -p orvett-collision
+cargo test --release -p orvett-collision --test contacts -- --ignored --nocapture
+cargo test -p orvett --features render --example meadow
+cargo run -p orvett --features render --example meadow -- --scripted
+git diff --check
+```
+
+The replay must collect twelve items through input and win at the gate twice with matching final state. Additional tests hold movement against the pond and pause, collect and restart. The release probe compares sweep pruning and brute force on separated circles.
+
+With an adapter, use the [capture commands](GAMEPLAY.md) and verify 960×540, 1280×720, 1920×1080, 2560×1440 and 3440×1440. Run the seven additional window smoke tests on Linux with Xvfb.
+
+```sh
+for example in sprite_atlas sprite_animation animated_character collision_basic collision_trigger collision_playground meadow
+do
+  xvfb-run -a target/debug/examples/$example --smoke
+done
+```

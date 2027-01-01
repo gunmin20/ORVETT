@@ -1,6 +1,6 @@
 # Runtime architecture
 
-The facade re-exports app, core, ECS and input by default. The window feature adds the winit host. The render feature enables GPU rendering and PNG capture. App owns a World and a Clock. Neither core nor ECS depends on a display, GPU or native event library.
+The facade re-exports app, core, ECS, input and collision by default. The window feature adds the winit host. The render feature enables GPU rendering and PNG capture. App owns a World and a Clock. Neither core nor ECS depends on a display, GPU or native event library.
 
 ## One frame
 
@@ -91,4 +91,12 @@ The host extracts mesh transforms and an optional camera from the existing World
 
 The facade exports platform-independent orvett-input alongside app, core and ECS. Input is an optional world resource. The host converts native events. Cursor exit only invalidates the last position. The window driver uses the previous physical size to detect restoration and discard hidden pointer samples while preserving motion during ordinary resizes. The app selects the fixed or frame changes at stage boundaries, preserving the existing order and number of systems. See [Input](INPUT.md).
 
-The renderer reads ECS state without owning a second world. Scene::extract reuses a draw list of visible Sprite and Transform2D pairs, sorted by order and entity. Textured draws share a camera uniform and unit XY/UV vertices. Per-instance axes encode local rotation and scale, including flips. Texture keys use weak ownership. After the last image handle disappears, the next synchronization removes the binding. A changed contiguous span is uploaded to the retained instance buffer. See [Sprites](SPRITES.md).
+The renderer reads ECS state without owning a second world. Scene::extract reuses a draw list of visible Sprite and Transform2D pairs, sorted by order and entity. Textured draws share a camera uniform and unit XY/UV vertices. Per-instance axes encode local rotation and scale, including flips. Texture keys use weak ownership. After the last image handle disappears, the next synchronization removes the binding. Contiguous runs of changed instances are uploaded to the retained instance buffer. See [Sprites](SPRITES.md).
+
+## Simulation through 0.1.9
+
+[Animation](ANIMATION.md) operates on shared texture views and integer tick durations. [Collision](COLLISION.md) reads the same ECS via orvett-collision, independent of winit and wgpu. A game can store Contacts as a resource or in a fixed system closure. Only presentation copies positions to Transform2D.
+
+## Meadow in 0.2.0
+
+The application registers one fixed system. It reads the same Input resource for native and scripted play. It publishes State after movement, pickup processing and camera updates. A tile function supplies scenery and fixed colliders at startup. The replay searches this function for waypoints, then sends keystrokes to the authoritative simulation. Read [Gameplay](GAMEPLAY.md) for entry points. Rendering consumes the existing world. No scene editor, physics solver or remote agent service is required.

@@ -94,3 +94,50 @@ fn flipped_sprite_tint_and_order() {
         ]
     );
 }
+
+#[test]
+#[ignore = "requires an adapter"]
+fn atlas_non_square_anchor_flip_and_no_linear_bleed() {
+    let mut w = World::default();
+    let e = w.spawn();
+    let image = Texture::rgba(
+        4,
+        1,
+        vec![
+            0, 255, 0, 255, 255, 0, 0, 255, 0, 0, 255, 255, 0, 255, 0, 255,
+        ],
+    )
+    .unwrap()
+    .with_filter(Filter::Linear);
+    let mut s = Sprite::new(
+        image
+            .region(AtlasRegion {
+                origin: [1, 0],
+                size: [2, 1],
+            })
+            .unwrap(),
+    );
+    s.anchor = Vec2::ZERO;
+    s.flip_x = true;
+    w.insert(e, s).unwrap();
+    w.insert(
+        e,
+        Transform2D {
+            translation: Vec2::new(-1., 1.),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let mut scene = Scene::clear([0.; 3]);
+    scene.extract(&w);
+    let pixels = render_rgba(&scene, 8, 2).unwrap();
+    assert_eq!(&pixels[..4], &[0, 0, 255, 255]);
+    assert_eq!(&pixels[28..32], &[255, 0, 0, 255]);
+    assert!(
+        pixels[32..]
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .all(|p| p[..3] == [0; 3])
+    );
+}
