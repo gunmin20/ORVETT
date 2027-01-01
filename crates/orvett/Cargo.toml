@@ -61,3 +61,15 @@ required-features = ["window"]
 [[example]]
 name = "mouse_input"
 required-features = ["window"]
+
+[[example]]
+name = "texture"
+required-features = ["render"]
+
+[[example]]
+name = "texture_filtering"
+required-features = ["render"]
+
+[[example]]
+name = "alpha_blending"
+required-features = ["render"]
