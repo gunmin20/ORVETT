@@ -1,3 +1,4 @@
+mod quad;
 use super::{Camera2D, Mat4, Scene, Vertex};
 use std::{cell::Cell, fmt, sync::mpsc};
 use wgpu::util::DeviceExt;
@@ -36,6 +37,7 @@ struct Gpu {
     queue: Queue,
     camera: Option<Camera2D>,
     clear: Color,
+    quads: Option<quad::Quads>,
     meshes: Vec<GpuMesh>,
     pipeline: Option<RenderPipeline>,
 }
@@ -70,6 +72,7 @@ impl Gpu {
                 device,
                 queue,
                 camera: scene.camera,
+                quads: None,
                 meshes: Vec::new(),
                 pipeline: None,
                 clear: Color { r, g, b, a: 1. },
@@ -124,15 +127,26 @@ impl Gpu {
                 count: mesh.indices().len() as u32,
             });
         }
+        self.sync_quads(scene, format)
+    }
+    fn sync_quads(&mut self, scene: &Scene, format: TextureFormat) -> Result<(), RenderError> {
+        if self.quads.is_none() && !scene.quads.is_empty() {
+            self.quads = Some(quad::Quads::new(&self.device, format)?);
+        }
+        if let Some(quads) = &mut self.quads {
+            quads.sync(&self.device, &self.queue, scene.quads.iter())?;
+        }
         Ok(())
     }
-
     fn matrices(&self, size: [u32; 2]) -> Result<(), RenderError> {
         let vp = if let Some(c) = self.camera {
             c.projection(size).map_err(|e| RenderError(e.to_string()))? * c.view()
         } else {
             Mat4::IDENTITY
         };
+        if let Some(q) = &self.quads {
+            q.camera(&self.queue, vp);
+        }
         for mesh in &self.meshes {
             let mvp = vp * mesh.model;
             if mesh.last.get() != Some(mvp) {
@@ -149,9 +163,28 @@ impl Gpu {
         format: TextureFormat,
         source: &str,
     ) -> Result<RenderPipeline, RenderError> {
+        Self::create_pipeline(
+            device,
+            format,
+            source,
+            &[VertexBufferLayout {
+                array_stride: size_of::<Vertex>() as u64,
+                step_mode: VertexStepMode::Vertex,
+                attributes: &vertex_attr_array![0=>Float32x2,1=>Float32x3],
+            }],
+            None,
+        )
+    }
+    fn create_pipeline(
+        device: &Device,
+        format: TextureFormat,
+        source: &str,
+        buffers: &[VertexBufferLayout<'_>],
+        blend: Option<BlendState>,
+    ) -> Result<RenderPipeline, RenderError> {
         device.push_error_scope(ErrorFilter::Validation);
         let module = device.create_shader_module(ShaderModuleDescriptor {
-            label: Some("Orvett color"),
+            label: Some("Orvett 2D"),
             source: ShaderSource::Wgsl(source.into()),
         });
         if let Some(e) = pollster::block_on(device.pop_error_scope()) {
@@ -159,23 +192,23 @@ impl Gpu {
         }
         device.push_error_scope(ErrorFilter::Validation);
         let pipeline = device.create_render_pipeline(&RenderPipelineDescriptor {
-            label: Some("Orvett color"),
+            label: Some("Orvett 2D"),
             layout: None,
             vertex: VertexState {
                 module: &module,
                 entry_point: Some("vs_main"),
                 compilation_options: Default::default(),
-                buffers: &[VertexBufferLayout {
-                    array_stride: size_of::<Vertex>() as u64,
-                    step_mode: VertexStepMode::Vertex,
-                    attributes: &vertex_attr_array![0=>Float32x2,1=>Float32x3],
-                }],
+                buffers,
             },
             fragment: Some(FragmentState {
                 module: &module,
                 entry_point: Some("fs_main"),
                 compilation_options: Default::default(),
-                targets: &[Some(format.into())],
+                targets: &[Some(ColorTargetState {
+                    format,
+                    blend,
+                    write_mask: ColorWrites::ALL,
+                })],
             }),
             primitive: Default::default(),
             depth_stencil: None,
@@ -211,6 +244,9 @@ impl Gpu {
                     pass.set_index_buffer(mesh.indices.slice(..), IndexFormat::Uint32);
                     pass.draw_indexed(0..mesh.count, 0, 0..1);
                 }
+            }
+            if let Some(q) = &self.quads {
+                q.draw(&mut pass);
             }
         }
         encoder
@@ -275,6 +311,7 @@ impl SurfaceRenderer {
         if scene.meshes.len() != self.gpu.meshes.len() {
             return Err(RenderError("mesh count changed after upload".into()));
         }
+        self.gpu.sync_quads(scene, self.config.format)?;
         self.gpu.camera = scene.camera;
         for (gpu, mesh) in self.gpu.meshes.iter_mut().zip(&scene.meshes) {
             gpu.model = mesh.transform.matrix();
