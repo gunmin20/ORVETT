@@ -1,6 +1,6 @@
 # Project status
 
-**0.2.0 · Phase 1 · unreleased**. Eight engine libraries and optional graphics examples. The default facade uses glam for headless collision and local engine crates. A fresh Cargo cache needs [registry preparation](DEVELOPMENT.md) for optional dependency resolution.
+**0.2.1 · Phase 1 · unreleased**. Nine engine libraries and optional graphics examples. The default facade uses glam for headless collision and local engine crates. A fresh Cargo cache needs [registry preparation](DEVELOPMENT.md) for optional dependency resolution.
 
 - The window feature enables winit 0.30.13 through orvett-window. The desktop host publishes physical size, supplies elapsed time and handles pause, resume and shutdown. The render feature adds wgpu presentation and offscreen readback.
 - Static scenes support indexed triangles, linear RGB vertex colors and ordered opaque drawing. The desktop host reuses the pipeline and GPU buffers across redraws and resizes. Offscreen capture supports RGBA readback and PNG export.
@@ -20,6 +20,8 @@
 - 0.2.0 — [Orvett Meadow](GAMEPLAY.md) adds a 40×28 tile world, idle/walk/run poses, twelve pickups, a gated exit and key-only route replay. See [art sources](ASSETS.md).
 
 ## Validation
+
+0.2.1 passed two tilemap tests, four graphical examples and the original replay. The initial PNG matched 0.2.0 exactly.
 
 Linux x86_64, stable Rust 1.101.0, code revision `466a599`. Default workspace tests passed 89 with 3 opt-in cases, all features passed 97 with 14 opt-in cases. These runs overlap. All fourteen opt-in cases passed separately, including the two earlier release ECS probes. Formatting, both target checks, both Clippy configurations with warnings denied, debug and release builds, both rustdoc configurations, Vulkan missing-driver behavior and diff checks passed. See [scale measurements](PERFORMANCE.md). Meadow passed three tests including two identical full playthroughs, pause and restart, and a held sprint against water. A shallow box overlap that allowed tunneling was reproduced and fixed. The regression also checks sliding past a tile seam.
 
