@@ -43,11 +43,13 @@ fn projected_bounds() {
         let mut lo = Vec2::new(w as f32, h as f32);
         let mut hi = Vec2::ZERO;
         for (i, p) in image
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .enumerate()
             .filter(|(_, p)| p[0] == 255)
         {
-            assert_eq!(p, [255; 4]);
+            assert_eq!(*p, [255; 4]);
             let pos = Vec2::new((i as u32 % w) as f32, (i as u32 / w) as f32);
             lo = lo.min(pos);
             hi = hi.max(pos + Vec2::ONE);
@@ -58,4 +60,37 @@ fn projected_bounds() {
         assert!(((hi + lo) * 0.5).abs_diff_eq(expected, 0.51));
         assert!((hi - lo).abs_diff_eq(Vec2::splat(h as f32 / 6.), 1.));
     }
+}
+
+#[test]
+#[ignore = "requires an adapter"]
+fn flipped_sprite_tint_and_order() {
+    let mut world = World::default();
+    let mut scene = Scene::clear([0.; 3]);
+    let tex = Texture::rgba(
+        2,
+        2,
+        vec![
+            255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255,
+        ],
+    )
+    .unwrap();
+    let e = world.spawn();
+    let mut s = Sprite::new(tex.clone());
+    s.flip_x = true;
+    s.flip_y = true;
+    s.tint = [1., 0., 1., 1.];
+    s.order = 2;
+    world.insert(e, s).unwrap();
+    world.insert(e, Transform2D::default()).unwrap();
+    let back = world.spawn();
+    world.insert(back, Sprite::new(tex)).unwrap();
+    world.insert(back, Transform2D::default()).unwrap();
+    scene.extract(&world);
+    assert_eq!(
+        render_rgba(&scene, 2, 2).unwrap(),
+        [
+            255, 0, 255, 255, 0, 0, 255, 255, 0, 0, 0, 255, 255, 0, 0, 255
+        ]
+    );
 }

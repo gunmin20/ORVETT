@@ -106,8 +106,10 @@ mod tests {
     }
     #[test]
     fn invert_and_reject_bad_inputs() {
-        let mut camera = Camera2D::default();
-        camera.position = Vec2::new(43., -12.);
+        let mut camera = Camera2D {
+            position: Vec2::new(43., -12.),
+            ..Default::default()
+        };
         camera.set_zoom(2.).unwrap();
         for size in [[960, 540], [640, 480], [1024, 1024], [3440, 1440]] {
             let p = Vec2::new(75., 22.);
