@@ -1,0 +1,7 @@
+{
+ "metadata":{"id":"meadow","version":1},
+ "objects":[
+  {"id":"terrain","name":"Meadow","components":[{"type":"Tilemap","path":"meadow.json"}]},
+  {"id":"follow","name":"Follow camera","link":"terrain","components":[{"type":"Camera","position":[792,-648],"zoom":1}]}
+ ]
+}

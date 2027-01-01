@@ -41,14 +41,18 @@ impl State {
 fn setup(size: WindowSize) -> (App, Scene) {
     let mut app = App::default();
     let w = app.world_mut();
+    let mut assets = AssetServer::new(concat!(env!("CARGO_MANIFEST_DIR"), "/assets")).unwrap();
+    let scene = assets.load::<WorldScene>("meadow.scene.json").unwrap();
+    let descriptor = assets.get(&scene).unwrap().clone();
+    SceneManager::default()
+        .switch(w, &mut assets, descriptor)
+        .unwrap();
+    let handle = w.query::<AssetHandle<TileMap>>().next().unwrap().1;
+    let map = assets.get(handle).unwrap().clone();
+    w.insert_resource(assets);
     w.insert_resource(size);
     w.insert_resource(Input::default());
     w.insert_resource(State::default());
-    w.insert_resource(Camera2D::default());
-    let mut assets = AssetServer::new(concat!(env!("CARGO_MANIFEST_DIR"), "/assets")).unwrap();
-    let handle = assets.load::<TileMap>("meadow.json").unwrap();
-    let map = assets.get(&handle).unwrap().clone();
-    w.insert_resource(assets);
     assert_eq!(
         (map.config().width, map.config().height, map.config().size),
         (WIDTH as u32, HEIGHT as u32, TILE)

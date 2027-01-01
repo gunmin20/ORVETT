@@ -1,6 +1,6 @@
 # Project status
 
-**0.2.2 · Phase 1 · unreleased**. Ten engine libraries and optional graphics examples. The default facade uses glam for headless collision and local engine crates. A fresh Cargo cache needs [registry preparation](DEVELOPMENT.md) for optional dependency resolution.
+**0.2.3 · Phase 1 · unreleased**. Eleven engine libraries and optional graphics examples. The default facade uses glam for headless collision and local engine crates. A fresh Cargo cache needs [registry preparation](DEVELOPMENT.md) for optional dependency resolution.
 
 - The window feature enables winit 0.30.13 through orvett-window. The desktop host publishes physical size, supplies elapsed time and handles pause, resume and shutdown. The render feature adds wgpu presentation and offscreen readback.
 - Static scenes support indexed triangles, linear RGB vertex colors and ordered opaque drawing. The desktop host reuses the pipeline and GPU buffers across redraws and resizes. Offscreen capture supports RGBA readback and PNG export.
@@ -20,6 +20,8 @@
 - 0.2.0 — [Orvett Meadow](GAMEPLAY.md) adds a 40×28 tile world, idle/walk/run poses, twelve pickups, a gated exit and key-only route replay. See [art sources](ASSETS.md).
 
 ## Validation
+
+0.2.3 passed live component round-trip, stable link, failed switch and repeated switch checks plus the two gallery captures and Meadow replay.
 
 0.2.2 passed typed asset tests, three asset programs and Meadow replay. Duplicate image requests read one file.
 
