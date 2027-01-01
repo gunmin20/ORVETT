@@ -10,6 +10,7 @@ publish = false
 workspace = true
 
 [dependencies]
+orvett-tilemap.workspace = true
 orvett-collision.workspace = true
 orvett-input.workspace = true
 png = { workspace = true, optional = true }
@@ -105,4 +106,20 @@ required-features = ["render"]
 
 [[example]]
 name = "meadow"
+required-features = ["render"]
+
+[[example]]
+name = "tilemap_basic"
+required-features = ["render"]
+
+[[example]]
+name = "tilemap_layers"
+required-features = ["render"]
+
+[[example]]
+name = "tilemap_collision"
+required-features = ["render"]
+
+[[example]]
+name = "tilemap_culling"
 required-features = ["render"]
