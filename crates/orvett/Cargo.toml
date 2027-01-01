@@ -73,3 +73,7 @@ required-features = ["render"]
 [[example]]
 name = "alpha_blending"
 required-features = ["render"]
+
+[[example]]
+name = "sprite_playground"
+required-features = ["render"]
