@@ -90,3 +90,15 @@ required-features = ["render"]
 [[example]]
 name = "animated_character"
 required-features = ["render"]
+
+[[example]]
+name = "collision_basic"
+required-features = ["render"]
+
+[[example]]
+name = "collision_trigger"
+required-features = ["render"]
+
+[[example]]
+name = "collision_playground"
+required-features = ["render"]

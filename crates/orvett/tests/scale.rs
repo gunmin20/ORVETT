@@ -38,7 +38,7 @@ fn sprite_costs() {
             let t = Instant::now();
             let pixels = render_rgba(&scene, 960, 540).unwrap();
             *v = t.elapsed().as_micros();
-            assert!(pixels.as_chunks::<4>().0.iter().any(|p| *p == [255; 4]));
+            assert!(pixels.as_chunks::<4>().0.contains(&[255; 4]));
         }
         capture.sort();
         println!(
