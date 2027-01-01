@@ -66,3 +66,9 @@
 - Use glam for transform composition. Keep original camera-free projection behavior for existing scenes. Extract poses at redraw time without modifying tick order.
 - Keep simulated input independent of winit. Consume transitions separately after fixed and frame stages so that a zero-tick frame cannot lose a tap.
 - Use a shared unit quad, per-instance transforms and ordered batches. Group only adjacent draws to preserve alpha ordering. Decode PNG locally without external assets.
+
+## 0.1.7
+
+- Keep sprite ownership in the existing World. Extract into a reusable render list keyed by layer and entity. Draw order takes precedence over texture grouping.
+- Track image identity with weak references. Let GPU bind groups own views and samplers until no live handle references the pixels. Reuse instance storage, updating from the first changed instance to the last.
+- The demo uses hand-authored pixel rows and deterministic terrain generated in Rust. Camera tracking rounds to world units and the courier uses a texel-boundary pivot to align its odd-sized bitmap with physical pixels at the reference resolution.

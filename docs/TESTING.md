@@ -102,3 +102,24 @@ Smoke mode requests exit at tick 30. Check stderr for the adapter, backend and d
 Replace `clear_color` with `triangle`, `quad` or `multiple_shapes` for the other scenes. Capture uses a 960×540 RGBA sRGB target. For a manual resize check, run without arguments, resize to 640×360 and close normally. Expect the background to fill the client area and geometry to scale. The opt-in tests check gradient channels away from triangle edges, shader and pipeline errors and both halves of overlapping indexed quads.
 
 On Linux run `sh scripts/check-vulkan.sh` with a working Vulkan adapter. It hides EGL vendors, verifies capture, then hides Vulkan drivers too and requires the missing-adapter diagnostic and exit code 1.
+
+## Interactive 2D
+
+Run `cargo check --workspace --all-targets --all-features` and `git diff --check` in addition to the checks above. Ordinary tests cover input transitions across updates and fixed ticks, coordinate conversion, sprite extraction and PNG decoding. The demo has a separate control test.
+
+```sh
+cargo test -p orvett --features render --example sprite_playground
+cargo test -p orvett --features render --test camera -- --ignored --nocapture
+cargo test -p orvett --features render --example sprite_playground -- --ignored --nocapture
+cargo build -p orvett --features render --examples
+for example in window clear_color triangle quad multiple_shapes transform_2d camera_2d keyboard_input mouse_input interactive_shapes texture texture_filtering alpha_blending sprite_playground
+do
+    xvfb-run -a "target/debug/examples/$example" --smoke
+done
+for size in 960x540 1920x1080 3440x1440
+do
+    target/debug/examples/sprite_playground --offscreen "sprite-$size.png" "${size%x*}" "${size#*x}"
+done
+```
+
+The two ignored commands need an adapter. Projection tests measure square bounds after eight ticks at four aspect ratios with one-pixel rounding tolerance. The playground test compares full RGBA frames before and after twenty ticks of injected D input. In a live window hold D, scroll, tap R and press Escape. Verify that the terrain moves, zoom changes, reset restores the starting composition and Escape runs shutdown. For a manual focus check, release D outside the window and return.

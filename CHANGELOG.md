@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.7 (unreleased)
+
+- Added ECS sprite extraction, anchor, flips, visibility, tint and ordered instancing with shared textures.
+- Added sprite_playground with original pixel art, normalized controls, camera tracking, reset and headless capture.
+- Reclaim unused texture bindings and upload only the changed span of instance data.
+
 ## 0.1.6 (unreleased)
 
 - Added PNG decoding, sRGB texture sampling, nearest and linear filters and alpha blending.

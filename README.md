@@ -6,15 +6,20 @@ A lightweight, modular, AI-native game engine written in Rust.
 
 Orvett aims to let people and coding agents build, inspect and test games through the same engine APIs. Local games and simulations must work offline without telemetry, subscriptions or AI services.
 
-## 0.1.6 · Phase 1 · unreleased
+## 0.1.7 · Phase 1 · unreleased
 
-Added PNG decoding, sRGB texture sampling, nearest and linear filters and alpha blending.
+Play the courier demo with WASD or the arrow keys. Scroll to zoom, press R to reset and Escape to exit. The example builds its pixel art locally and uses the same ECS, input and rendering API as a game.
 
-Added injectable input, action bindings and interactive_shapes.
+```sh
+cargo run -p orvett --features render --example sprite_playground
+cargo run -p orvett --features render --example sprite_playground -- --offscreen courier.png 1920 1080
+```
 
-Added Transform2D, Camera2D and aspect-correct ECS mesh rendering. See [2D rendering](docs/RENDERING.md).
+![Courier at the river crossing](docs/images/sprite_playground.png)
 
-Orvett runs headless simulations by default and offers an optional desktop window host. It includes a custom generational ECS, typed resources, ordered systems, startup plugins, explicit frame timing, bounded fixed updates and structured lifecycle logs. APIs may change. Input, physics, networking, procedural generation, an editor and AI inspection tools are planned.
+Start with the [sprite example](docs/SPRITES.md), then explore [input injection](docs/INPUT.md) and [cameras and textures](docs/RENDERING.md). Rendering needs Vulkan on Linux. Offscreen capture still needs an adapter.
+
+Orvett runs headless simulations by default and offers an optional desktop window host. It includes a custom generational ECS, typed resources, ordered systems, startup plugins, explicit frame timing, bounded fixed updates and structured lifecycle logs. APIs may change. Physics, networking, procedural generation, an editor and AI inspection tools are planned.
 
 Applications import the `orvett` facade. `orvett-app` owns the schedule, a clock from `orvett-core` and a world from `orvett-ecs`. See [Architecture](docs/ARCHITECTURE.md).
 

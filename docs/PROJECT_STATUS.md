@@ -1,6 +1,6 @@
 # Project status
 
-**0.1.6 · Phase 1 · unreleased**. Seven engine libraries and optional graphics examples. The default facade uses only local crates. A fresh Cargo cache needs [registry preparation](DEVELOPMENT.md) for optional dependency resolution.
+**0.1.7 · Phase 1 · unreleased**. Seven engine libraries and optional graphics examples. The default facade uses only local crates. A fresh Cargo cache needs [registry preparation](DEVELOPMENT.md) for optional dependency resolution.
 
 - The window feature enables winit 0.30.13 through orvett-window. The desktop host publishes physical size, supplies elapsed time and handles pause, resume and shutdown. The render feature adds wgpu presentation and offscreen readback.
 - Static scenes support indexed triangles, linear RGB vertex colors and ordered opaque drawing. The desktop host reuses the pipeline and GPU buffers across redraws and resizes. Offscreen capture supports RGBA readback and PNG export.
@@ -8,16 +8,23 @@
 - App owns lifecycle logging, plugins and four serial schedules. Fallible systems return errors through the host after cleanup. Checked registration returns RegistrationError after configuration closes. Existing convenience methods still panic on late registration.
 - ECS provides world-scoped generational handles, typed component storage, queries and resources. Pair queries merge when the smaller column holds at least 25% as many entries as the larger. Otherwise they scan the smaller column. See [Architecture](ARCHITECTURE.md) and [Decisions](DECISIONS.md).
 - WorldStats exposes live entities, registered component types and resource counts. ComponentStats and typed counts support on-demand inspection without reading stored values.
-
 - 0.1.4 — Added Transform2D, Camera2D and aspect-correct ECS mesh rendering. See [2D rendering](RENDERING.md).
-
 - 0.1.5 — Added injectable input, action bindings and interactive_shapes.
-
 - 0.1.6 — Added PNG decoding, sRGB texture sampling, nearest and linear filters and alpha blending.
+- 0.1.7 — [Sprite playground](SPRITES.md) combines sorted sprite extraction, shared texture instances, a following camera and [injectable controls](INPUT.md). The demo uses original pixel art and tile terrain generated locally.
 
 ## Validation
+
+Linux x86_64, code revision `cc84013`, stable Rust and Cargo 1.101.0. All [required checks](TESTING.md) passed offline including both feature configurations of check, Clippy, tests and rustdoc. Default tests passed 79 with two timing cases skipped. All features passed 85 with eleven opt-in cases skipped. The suites overlap. The skipped cases passed separately, including seven renderer tests, two camera/sprite readback tests and two release ECS timing tests. Three playground tests passed separately. Release scenario tests passed 16. All headless examples, 12 benchmark workloads, 14 Xvfb examples and the missing-driver regression passed.
+
+Mesa 25.0.7 lavapipe on Vulkan (CPU llvmpipe, LLVM 19.1.7) produced the [reference PNG](images/sprite_playground.png). The courier outline measured 57×75, 114×150 and 152×200 at 960×540, 1920×1080 and 3440×1440 respectively. Injecting D for twenty ticks changed 426,423 of 518,400 pixels at 960×540. In a separate Xvfb session, XTest input changed 4,057 of 6,420 sample positions on movement and 4,906 on zoom. A repeated sample at rest matched each frame. R restored the initial samples and Escape exited after resizing to 640×480. These interactive counts depend on event timing. See [measurements](PERFORMANCE.md).
+
+### Earlier validation
+
 0.1.6 passed seven adapter tests including unaligned 3×2 UV readback, blending, sampler interpolation and repeated bindings. All three texture examples produced offscreen captures and passed Xvfb smoke runs.
+
 0.1.5 passed keyboard, mouse and interactive shapes Xvfb smoke tests. Synthetic X11 D and wheel inputs changed 337 and 579 sampled pixels respectively. Escape stopped the app after resize.
+
 The 0.1.4 projection regression moves a square eight ticks and checks visible bounds at 960×540, 640×480, 1024×1024 and 3440×1440. All passed within one pixel. Both examples passed Xvfb smoke runs.
 
 0.1.3 used the Vulkan CPU adapter llvmpipe (LLVM 19.1.7, 256 bits), Mesa 25.0.7 lavapipe. All four opt-in GPU tests passed. Two overlapping indexed rectangles were checked across 5,280 pixels plus a background sample. The EGL regression script verified that an unavailable EGL vendor does not prevent Vulkan rendering and that missing drivers return an adapter error with status 1.
@@ -35,7 +42,7 @@ All four examples exited at tick 30 in Xvfb. Separate runs verified mapped X11 w
 
 0.1.1 passed the offscreen clear test and Xvfb smoke run on Mesa 25.0.7 lavapipe (Vulkan CPU, llvmpipe LLVM 19.1.7). Three X11 pixel samples after resizing to 640×360 were #2161b3.
 
-Linux x86_64 in Codex Cloud, rustc and Cargo 1.101.0, code revision `c4d790d`. All six [Cargo checks](TESTING.md) passed offline with DISPLAY and WAYLAND_DISPLAY unset. After caching dependencies, 71 default tests and 74 all-feature tests passed in overlapping suites. Clippy and rustdoc also passed with all features. Both opt-in timing tests passed separately in release mode. All 16 scenario package tests also passed in release mode. Pair tests compare 1,024 component membership combinations against direct lookup.
+0.1.3 on Linux x86_64 in Codex Cloud, rustc and Cargo 1.101.0, code revision `c4d790d`. All six [Cargo checks](TESTING.md) passed offline with DISPLAY and WAYLAND_DISPLAY unset. After caching dependencies, 71 default tests and 74 all-feature tests passed in overlapping suites. Clippy and rustdoc also passed with all features. Both opt-in timing tests passed separately in release mode. All 16 scenario package tests also passed in release mode. Pair tests compare 1,024 component membership combinations against direct lookup.
 
 The Xvfb smoke test opened a 960×540 X11 window and exited at tick 3. A separate process verified a mapped window, resized it to 640×360, checked terminal output and sent WM_DELETE_WINDOW. Shutdown ran exactly once. Without display variables the native example returned an event loop error and exit code 1. Native Wayland remains unverified and a compositor may require a presented buffer before showing the window.
 
@@ -57,6 +64,8 @@ Accepted plugins run synchronously and can still panic. Checked registration gua
 
 Meshes have static geometry and dynamic transforms. Only camera-free scenes stretch with the window. Offscreen capture blocks and recreates the device. Linux rendering requires Vulkan. Surface loss, timeout, OS minimization, device exhaustion and suspend/resume have not been induced on a physical desktop. Zero dimensions are covered by unit tests.
 
-**Recommended next milestone** 0.1.7 ECS sprites and a playable demo.
+One active camera per scene. No sprite culling, animation or texture atlas yet. Input exposes a subset of physical keys. Repeated edges in one stage interval coalesce. The example bounds movement but has no collision or item collection. Fractional zoom can yield uneven pixel widths.
+
+**Recommended next milestone — 0.1.8.** Add validated atlas regions and fixed-tick sprite animation. Test clipping, flip and anchor behavior with non-square frames and preserve ordered batching.
 
 Validate Windows and macOS when hosts are available. See the [roadmap](ROADMAP.md).
