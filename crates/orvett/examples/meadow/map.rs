@@ -10,6 +10,38 @@ pub struct Places {
     pub exit: Cell,
     pub gems: [Cell; COUNT],
 }
+impl Places {
+    pub fn read(map: &TileMap) -> Result<Self, String> {
+        let c = map.config();
+        if (c.width, c.height, c.size, c.origin) != (WIDTH as u32, HEIGHT as u32, TILE, (0, 0)) {
+            return Err("Meadow requires 40x28 cells of size 48 at origin (0,0)".into());
+        }
+        for (&id, properties) in map.tiles() {
+            if properties.collider.is_some() && !matches!(id, '~' | 'T' | 'B' | 'R' | 'F') {
+                return Err(format!("unsupported Meadow obstacle {id}"));
+            }
+        }
+        let read = |name: &str| {
+            let p = *map
+                .objects()
+                .get(name)
+                .ok_or_else(|| format!("missing Meadow object {name}"))?;
+            if map.collider(0, p).is_some() {
+                return Err(format!("blocked Meadow object {name}"));
+            }
+            Ok(p)
+        };
+        let mut gems = [(0, 0); COUNT];
+        for (i, gem) in gems.iter_mut().enumerate() {
+            *gem = read(&format!("gem{i:02}"))?;
+        }
+        Ok(Self {
+            start: read("start")?,
+            exit: read("exit")?,
+            gems,
+        })
+    }
+}
 pub struct Gem(pub usize);
 pub fn point((x, y): Cell) -> Vec2 {
     Vec2::new(x as f32 + 0.5, -y as f32 - 0.5) * TILE

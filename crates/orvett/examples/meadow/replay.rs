@@ -1,7 +1,7 @@
 use super::*;
 use std::collections::{HashMap, VecDeque};
 
-fn route(map: &TileMap, start: Cell, end: Cell) -> Vec<KeyCode> {
+fn route(map: &TileMap, start: Cell, end: Cell) -> Result<Vec<KeyCode>, &'static str> {
     use KeyCode::*;
     let mut queue = VecDeque::from([start]);
     let mut prev = HashMap::from([(start, (start, Space))]);
@@ -27,12 +27,12 @@ fn route(map: &TileMap, start: Cell, end: Cell) -> Vec<KeyCode> {
     let mut keys = Vec::new();
     let mut at = end;
     while at != start {
-        let (from, key) = prev[&at];
+        let (from, key) = *prev.get(&at).ok_or("unreachable Meadow goal")?;
         keys.push(key);
         at = from;
     }
     keys.reverse();
-    keys
+    Ok(keys)
 }
 fn state(app: &App) -> State {
     *app.world().resource::<State>().unwrap()
@@ -57,7 +57,7 @@ pub fn play(
     let mut start = places.start;
     let mut steps = 0;
     for cell in places.gems.into_iter().chain([places.exit]) {
-        for key in route(app.world().resource::<TileMap>().unwrap(), start, cell) {
+        for key in route(app.world().resource::<TileMap>().unwrap(), start, cell)? {
             let input = app.world_mut().resource_mut::<Input>().unwrap();
             input.press(KeyCode::ShiftLeft);
             input.press(key);
@@ -106,6 +106,16 @@ mod tests {
             width: 960,
             height: 540,
         })
+        .unwrap()
+    }
+    #[test]
+    fn missing_marker_is_a_level_error() {
+        let json = include_str!("../../assets/meadow.json").replace("gem09", "missing");
+        let map = TileMap::from_json(json.as_bytes()).unwrap();
+        assert_eq!(
+            Places::read(&map).err().as_deref(),
+            Some("missing Meadow object gem09")
+        );
     }
     fn tap(a: &mut App, key: KeyCode) {
         a.world_mut().resource_mut::<Input>().unwrap().press(key);

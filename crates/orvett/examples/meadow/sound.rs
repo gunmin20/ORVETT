@@ -60,7 +60,8 @@ fn replay_triggers_each_cue() {
     let (mut app, mut scene) = setup(WindowSize {
         width: 960,
         height: 540,
-    });
+    })
+    .unwrap();
     replay::play(&mut app, &mut scene, None).unwrap();
     app.world_mut()
         .resource_mut::<Input>()

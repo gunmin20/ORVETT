@@ -29,3 +29,5 @@ cargo run -p orvett --features render --example meadow -- --smoke
 Without a directory, scripted mode runs without creating a window or adapter. It still compiles the render feature. With a directory it also writes start, gameplay, victory and the first 28 motion samples at 960×540. PNG output requires an adapter. Offscreen takes a path, width, height and tick count. Smoke opens a window and stops on tick 30.
 
 After each waypoint inspect the State resource for position, blocked flag, collected bits, active ticks and victory. The application clock continues across pause and victory. The game clock stops. Replay compares two independent final states and checks intermediate gem coordinates. It exercises one route and makes no guarantee of cross-platform floating-point determinism.
+
+Set ORVETT_MEADOW_ASSETS to a directory containing meadow.scene.json and meadow.json to play a copy of the level without editing the checkout. The example checks the camera, map geometry, obstacle palette and required markers before spawning. The scripted route reports unreachable goals. Its exact timing assertions are specific to the bundled level.

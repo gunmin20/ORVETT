@@ -43,31 +43,26 @@ impl State {
         self.found.count_ones() as usize
     }
 }
-fn setup(size: WindowSize) -> (App, Scene) {
+fn setup(size: WindowSize) -> Result<(App, Scene), Box<dyn std::error::Error>> {
     let mut app = App::default();
     let w = app.world_mut();
-    let mut assets = AssetServer::new(concat!(env!("CARGO_MANIFEST_DIR"), "/assets")).unwrap();
-    let scene = assets.load::<WorldScene>("meadow.scene.json").unwrap();
-    let descriptor = assets.get(&scene).unwrap().clone();
-    SceneManager::default()
-        .switch(w, &mut assets, descriptor)
-        .unwrap();
-    let handle = w.query::<AssetHandle<TileMap>>().next().unwrap().1;
-    let map = assets.get(handle).unwrap().clone();
+    let root = std::env::var_os("ORVETT_MEADOW_ASSETS")
+        .unwrap_or_else(|| concat!(env!("CARGO_MANIFEST_DIR"), "/assets").into());
+    let mut assets = AssetServer::new(root)?;
+    let scene = assets.load::<WorldScene>("meadow.scene.json")?;
+    let descriptor = assets.get(&scene)?.clone();
+    SceneManager::default().switch(w, &mut assets, descriptor)?;
+    let (_, handle) = w
+        .query::<AssetHandle<TileMap>>()
+        .next()
+        .ok_or("missing Meadow tilemap")?;
+    let map = assets.get(handle)?.clone();
+    let camera = *w.resource::<Camera2D>().ok_or("missing Meadow camera")?;
+    let places = Places::read(&map)?;
     w.insert_resource(assets);
     w.insert_resource(size);
     w.insert_resource(Input::default());
     w.insert_resource(State::default());
-    assert_eq!(
-        (map.config().width, map.config().height, map.config().size),
-        (WIDTH as u32, HEIGHT as u32, TILE)
-    );
-    let o = map.objects();
-    let places = Places {
-        start: o["start"],
-        exit: o["exit"],
-        gems: std::array::from_fn(|i| o[&format!("gem{i:02}")]),
-    };
     let mut level = Level::build(w, &map, places);
     w.insert_resource(places);
     w.insert_resource(map);
@@ -92,7 +87,7 @@ fn setup(size: WindowSize) -> (App, Scene) {
         if reset {
             state = initial;
             level.restart(w);
-            *w.resource_mut::<Camera2D>().unwrap() = Camera2D::default();
+            *w.resource_mut::<Camera2D>().unwrap() = camera;
         } else if i.just_pressed(KeyCode::KeyP) && !state.won {
             state.paused = !state.paused;
         } else if !state.paused && !state.won {
@@ -139,7 +134,7 @@ fn setup(size: WindowSize) -> (App, Scene) {
             .unwrap()
             .advance(state, reset);
     });
-    (app, Scene::clear([0.05, 0.17, 0.16]))
+    Ok((app, Scene::clear([0.05, 0.17, 0.16])))
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -149,7 +144,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let width = args.next().unwrap_or("960".into()).parse()?;
     let height = args.next().unwrap_or("540".into()).parse()?;
     let ticks = args.next().unwrap_or("1".into()).parse()?;
-    let (mut app, mut scene) = setup(WindowSize { width, height });
+    let (mut app, mut scene) = setup(WindowSize { width, height })?;
     #[cfg(feature = "audio")]
     if mode.is_none() {
         app.world_mut()
