@@ -8,7 +8,7 @@ To try a game in this workspace, create a binary under `examples/` using the man
 
 ## Desktop dependencies and offline builds
 
-The default facade uses local crates and glam for collision vectors. Cargo resolves optional dependencies for the workspace lockfile, so an entirely empty Cargo cache can fail offline even with the window feature off. With network access, run `cargo fetch --locked` first. To limit downloads use `cargo fetch --locked --target x86_64-unknown-linux-gnu` on Linux x86_64 or substitute your target. Keep Cargo.lock and the Cargo cache available to subsequent offline builds. Runtime simulation needs no network.
+The default facade uses CPU-side render data, glam, PNG decoding and JSON support. The audio feature adds hound. Live Meadow effects can use a separately installed ffplay. Cargo resolves optional dependencies for the workspace lockfile, so an entirely empty Cargo cache can fail offline even with the window feature off. With network access, run `cargo fetch --locked` first. To limit downloads use `cargo fetch --locked --target x86_64-unknown-linux-gnu` on Linux x86_64 or substitute your target. Keep Cargo.lock and the Cargo cache available to subsequent offline builds. Runtime simulation needs no network.
 
 Enable the desktop host with `orvett = { workspace = true, features = ["window"] }` in a workspace binary. The lockfile currently selects winit 0.30.13. Use a desktop with the relevant runtime libraries. On Linux the tested path is X11 with libX11, libXi and libxkbcommon including X11 support. Native Wayland display is unverified. The example submits no graphics buffers, so use X11 for a visible window.
 

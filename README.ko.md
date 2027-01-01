@@ -4,7 +4,19 @@
 
 오브벳은 Rust로 개발하는 경량 모듈형 게임 엔진입니다. 사람과 AI 에이전트가 같은 API로 게임을 만들고 실행 상태를 살펴보며 테스트할 수 있도록 설계합니다. 인터넷 연결, 사용 정보 전송, 유료 구독이나 AI 서비스 없이도 게임과 시뮬레이션을 실행할 수 있어야 합니다.
 
-## 0.2.0 · 1단계 · 미출시
+## 0.2.5 · 1단계 · 미출시
+
+### 레벨 만들기
+
+[에셋 캐시](docs/ASSETS.md)로 [다층 타일맵](docs/TILEMAP.md)을 읽고 고유 오브젝트 ID를 유지하는 [장면](docs/SCENE.md)을 전환하세요. 장치 없이 [WAV 믹싱](docs/AUDIO.md)을 시험할 수 있습니다. 메도우에서 `render`와 `audio`를 함께 켜면 ffplay를 통한 실험적 실시간 효과음 출력을 시도합니다. 컬링과 충돌 처리 비용은 [측정 기록](docs/OPTIMIZATION.md)을 참고하세요.
+
+```sh
+cargo run -p orvett --example asset_loading
+cargo run -p orvett --example scene_roundtrip
+cargo run -p orvett --features render --example tilemap_layers
+cargo run -p orvett --features render --example scene_switching
+cargo run -p orvett --features audio --example audio_offline -- effects.wav
+```
 
 ### 오브벳 메도우
 

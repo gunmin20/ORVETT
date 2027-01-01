@@ -1,6 +1,6 @@
 # Runtime architecture
 
-The facade re-exports app, core, ECS, input and collision by default. The window feature adds the winit host. The render feature enables GPU rendering and PNG capture. App owns a World and a Clock. Neither core nor ECS depends on a display, GPU or native event library.
+The facade re-exports app, core, ECS, input, collision, tilemap, assets and scene APIs by default. The window feature adds the winit host. The render feature enables GPU rendering and PNG capture. App owns a World and a Clock. Neither core nor ECS depends on a display, GPU or native event library.
 
 ## One frame
 
@@ -97,6 +97,12 @@ The renderer reads ECS state without owning a second world. Scene::extract reuse
 
 [Animation](ANIMATION.md) operates on shared texture views and integer tick durations. [Collision](COLLISION.md) reads the same ECS via orvett-collision, independent of winit and wgpu. A game can store Contacts as a resource or in a fixed system closure. Only presentation copies positions to Transform2D.
 
-## Meadow in 0.2.0
+## Content boundaries in 0.2.5
 
-The application registers one fixed system. It reads the same Input resource for native and scripted play. It publishes State after movement, pickup processing and camera updates. A tile function supplies scenery and fixed colliders at startup. The replay searches this function for waypoints, then sends keystrokes to the authoritative simulation. Read [Gameplay](GAMEPLAY.md) for entry points. Rendering consumes the existing world. No scene editor, physics solver or remote agent service is required.
+The CPU renderer data model and JSON tilemap feed the typed asset server. Scene loading uses those assets and collision to construct a fresh ECS World. A successful switch replaces the destination, so install runtime resources after switching. WorldScene identifies authored objects with strings. Scene is the extracted render list. Keep file descriptors free of native handles. The optional audio mixer takes PCM and writes samples. Meadow owns the device bridge.
+
+Scene::extract_view filters sprites by rotated bounds before cloning textures and sorting. The window uses physical dimensions. Offscreen callers must pass matching output dimensions. Scene::extract still extracts everything. See [measured costs](OPTIMIZATION.md).
+
+## Meadow
+
+The application registers one fixed system. It reads the same Input resource for native and scripted play. It publishes State after movement, pickup processing and camera updates. A scene selects the tilemap that supplies scenery and fixed colliders at startup. The replay searches its cells for waypoints, then sends keystrokes to the authoritative simulation. Read [Gameplay](GAMEPLAY.md) for entry points. Rendering consumes the existing world. No scene editor, physics solver or remote agent service is required.

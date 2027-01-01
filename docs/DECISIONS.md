@@ -86,3 +86,7 @@ Keep the map generator, HUD, collectibles and routing in the example. Triggers r
 - JSON is shared by maps, atlas descriptors and scenes. Bounds checks precede rectangular storage allocation. Persistent links use object keys and a two-pass rebuild.
 - The default facade now includes CPU-only texture and map types. The GPU backend still requires render. Cache keys include both asset type and relative path. See [asset ownership](ASSETS.md).
 - Evaluated rodio and CPAL for native playback. Their Linux device builds normally need ALSA development files, unavailable in this environment. Use hound (Apache-2.0) for WAV, a safe Rust mixer and an optional external ffplay sink. FFmpeg is not bundled or required for offline processing. Native playback remains planned.
+
+## 0.2.5 — Keep the sweep and cull during extraction
+
+Measurements support retaining contact vectors and skipping fixed-only sorts. Replacing the broad phase would require evidence across more layouts. View culling happens before cloning, keeps painter order and leaves simulation untouched. Share GPU image views across sampling modes while keeping separate sampler bindings. See [measurements](OPTIMIZATION.md).

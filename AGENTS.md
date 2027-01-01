@@ -7,3 +7,5 @@ Use stable Rust, workspace metadata and explicit dependency boundaries. Keep uns
 Run the commands in docs/TESTING.md. Add regression cases with explicit input and expected state. Record actual validation and remaining work in docs/PROJECT_STATUS.md. Update both READMEs, architecture notes and the changelog as behavior changes. Separate planned features from verified results.
 
 For changes to movement, map layout or fixed ticks, run the Meadow tests and input-only replay in docs/TESTING.md. Keep gameplay and art in examples. Use engine output for screenshots. Check for unmerged prerequisite branches before choosing a PR base.
+
+For content changes, preserve the versioned JSON fixtures and test invalid files, stale handles and failed world switches. Keep ffplay optional and test the mixer offline. Separate CPU release probes from software Vulkan captures. Record ranges and input sizes with each performance claim.
