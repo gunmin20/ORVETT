@@ -80,9 +80,9 @@ pub struct Hud {
 }
 impl Hud {
     pub fn new(w: &mut World) -> Self {
-        let progress: Vec<_> = (0..=GEMS.len())
+        let progress: Vec<_> = (0..=COUNT)
             .map(|i| {
-                if i == GEMS.len() {
+                if i == COUNT {
                     panel(&["GEMS 12/12", "GATE NE"])
                 } else {
                     panel(&[&format!("GEMS {i:02}/12")])

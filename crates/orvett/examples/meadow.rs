@@ -24,7 +24,7 @@ struct State {
 impl Default for State {
     fn default() -> Self {
         Self {
-            position: point(START),
+            position: point((16, 13)),
             blocked: false,
             found: 0,
             paused: false,
@@ -45,9 +45,26 @@ fn setup(size: WindowSize) -> (App, Scene) {
     w.insert_resource(Input::default());
     w.insert_resource(State::default());
     w.insert_resource(Camera2D::default());
-    let mut level = Level::build(w);
+    let map = map::load();
+    assert_eq!(
+        (map.config().width, map.config().height, map.config().size),
+        (WIDTH as u32, HEIGHT as u32, TILE)
+    );
+    let o = map.objects();
+    let places = Places {
+        start: o["start"],
+        exit: o["exit"],
+        gems: std::array::from_fn(|i| o[&format!("gem{i:02}")]),
+    };
+    let mut level = Level::build(w, &map, places);
+    w.insert_resource(places);
+    w.insert_resource(map);
     let hud = ui::Hud::new(w);
-    let mut state = State::default();
+    let initial = State {
+        position: point(places.start),
+        ..State::default()
+    };
+    let mut state = initial;
     app.add_system(Stage::FixedUpdate, move |w, c| {
         let i = w.resource::<Input>().unwrap();
         if i.just_pressed(KeyCode::Escape) {
@@ -59,7 +76,7 @@ fn setup(size: WindowSize) -> (App, Scene) {
         let sprint = i.pressed(KeyCode::ShiftLeft) || i.pressed(KeyCode::ShiftRight);
         let wheel = i.wheel()[1];
         if reset {
-            state = State::default();
+            state = initial;
             level.restart(w);
             *w.resource_mut::<Camera2D>().unwrap() = Camera2D::default();
         } else if i.just_pressed(KeyCode::KeyP) && !state.won {
@@ -81,7 +98,7 @@ fn setup(size: WindowSize) -> (App, Scene) {
                     }
                 }
             }
-            state.won = state.count() == GEMS.len()
+            state.won = state.count() == COUNT
                 && w.get::<Collider>(level.player)
                     .unwrap()
                     .contact(*w.get::<Collider>(level.exit).unwrap())

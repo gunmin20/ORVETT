@@ -56,7 +56,9 @@ fn noise(x: i32, y: i32) -> i32 {
     z = (z ^ (z >> 16)).wrapping_mul(3266489917);
     ((z ^ (z >> 13)) & 65535) as i32
 }
-pub fn ground() -> Texture {
+pub fn ground(map: &TileMap) -> Texture {
+    let tile = |p| map.get(0, p).map_or('.', |t| t.id);
+    let path = |x, y| tile((x, y)) == '+';
     let mut c = Canvas::new(WIDTH * 16, HEIGHT * 16);
     for y in 0..c.h {
         for x in 0..c.w {
