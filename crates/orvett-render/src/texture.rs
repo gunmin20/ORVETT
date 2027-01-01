@@ -29,7 +29,10 @@ impl TextureKey {
         self.0.strong_count() != 0
     }
     pub fn matches(&self, t: &Texture) -> bool {
-        self.0.as_ptr() == Arc::as_ptr(&t.0) && self.1 == t.1
+        self.same_image(t) && self.1 == t.1
+    }
+    pub fn same_image(&self, t: &Texture) -> bool {
+        self.0.as_ptr() == Arc::as_ptr(&t.0)
     }
 }
 
