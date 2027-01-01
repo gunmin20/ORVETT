@@ -8,3 +8,11 @@ The source for the new examples is included under the repository [MIT license](.
 - arena/mod.rs generates the collider markers and their edge shading.
 
 To regenerate the README screenshot, run `cargo run -p orvett --features render --example meadow -- --offscreen docs/images/meadow.png 960 540 1`. The example writes pixels read back from Orvett's offscreen target.
+
+## Typed asset server (0.2.2)
+
+Create AssetServer with a project directory. Load relative slash-separated paths with load::<String>, Vec<u8>, ImageAsset (PNG), Atlas, TileMap or ShaderSource. ShaderSource validates nonempty UTF-8. WGSL compilation remains a renderer responsibility. The checker image is generated from the same pixel formula in examples/patterns. An atlas JSON contains an image path and regions as [x,y,width,height].
+
+A cache key pairs type and path. Paths reject absolute names, parent traversal and resolved targets outside the root. This is for trusted project directories, without concurrent symlink changes. Reads are synchronous and bounded at 64 MiB. A failed reload leaves the old value available. Reloading an image does not rebind existing sprites or atlas views. Reload dependent descriptors explicitly. unload invalidates all handles to the same entry. collect releases unleased entries and keeps shared texture payloads alive. stats reports file reads and estimated payload bytes, excluding allocator, container, metadata and GPU overhead.
+
+Run cargo run -p orvett --example asset_cache, asset_loading or asset_reload. No window, device or renderer feature is needed.

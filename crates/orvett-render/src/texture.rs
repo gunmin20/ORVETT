@@ -120,6 +120,9 @@ impl Texture {
     pub fn filter(&self) -> Filter {
         self.1
     }
+    pub fn has_shared_pixels(&self) -> bool {
+        Arc::strong_count(&self.0) > 1
+    }
     pub fn shares_pixels(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.0, &other.0)
     }

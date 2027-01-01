@@ -218,13 +218,22 @@ impl AssetServer {
         }
     }
     pub fn collect(&mut self) {
-        self.storage.entries.retain(|_, e| {
-            let keep = Arc::strong_count(&e.lease) > 1;
-            if !keep {
-                self.storage.ids.remove(&e.key);
-            }
-            keep
-        });
+        // Release atlas views before deciding whether a backing image is still shared.
+        for images in [false, true] {
+            self.storage.entries.retain(|_, e| {
+                if e.data.is::<Texture>() != images {
+                    return true;
+                }
+                let keep = Arc::strong_count(&e.lease) > 1
+                    || e.data
+                        .downcast_ref::<Texture>()
+                        .is_some_and(Texture::has_shared_pixels);
+                if !keep {
+                    self.storage.ids.remove(&e.key);
+                }
+                keep
+            });
+        }
         self.failed.clear();
     }
     pub fn stats(&self) -> AssetStats {
@@ -362,5 +371,11 @@ mod tests {
                 .shares_pixels(s.get(&i).unwrap())
         );
         assert_eq!(s.stats().reads, 2);
+        drop(i);
+        s.collect();
+        assert_eq!(s.stats().count, 2);
+        drop(a);
+        s.collect();
+        assert_eq!(s.stats().count, 0);
     }
 }
