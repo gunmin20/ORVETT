@@ -28,8 +28,8 @@ pub mod prelude {
     #[cfg(feature = "render")]
     pub use orvett_render::{
         AnimationClip, AnimationFrame, AnimationPlayer, AtlasRegion, Camera2D, CameraError, Filter,
-        Mat4, Mesh, MeshError, Playback, RenderError, Scene, Sprite, SpriteSheet, Texture,
-        TextureAtlas, TextureError, TexturedQuad, Transform2D, Vertex, render_rgba,
+        Mat4, Mesh, MeshError, Playback, RenderError, RenderStats, Scene, Sprite, SpriteSheet,
+        Texture, TextureAtlas, TextureError, TexturedQuad, Transform2D, Vertex, render_rgba,
     };
     pub use orvett_scene::{
         ComponentKind, Link, ObjectId, ObjectName, Scene as WorldScene, SceneError, SceneId,

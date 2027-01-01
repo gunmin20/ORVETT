@@ -164,7 +164,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         Some("--offscreen") => {
             app.run_ticks(ticks)?;
-            scene.extract(app.world());
+            scene.extract_view(app.world(), [width, height]);
             orvett::capture_png(&scene, width, height, path.ok_or("missing PNG path")?)?;
             app.shutdown()?;
         }

@@ -5,7 +5,7 @@ mod atlas;
 pub use atlas::*;
 mod camera;
 mod sprite;
-pub use sprite::Sprite;
+pub use sprite::{RenderStats, Sprite};
 mod texture;
 pub use camera::{Camera2D, CameraError, Transform2D};
 pub use glam::{Mat4, Vec2};
@@ -96,16 +96,28 @@ pub struct Scene {
     pub camera: Option<Camera2D>,
     pub meshes: Vec<Mesh>,
     pub quads: Vec<TexturedQuad>,
+    culled: usize,
     sprites: Vec<(i32, Entity, TexturedQuad)>,
 }
 
 impl Scene {
     /// Extract presentation state without advancing simulation.
     pub fn extract(&mut self, world: &World) {
-        self.extract_sprites(world);
+        self.extract_inner(world, None)
+    }
+    /// Extract sprites against the actual physical viewport. Static quads are caller-managed.
+    pub fn extract_view(&mut self, world: &World, viewport: [u32; 2]) {
+        self.extract_inner(world, Some(viewport))
+    }
+    fn extract_inner(&mut self, world: &World, viewport: Option<[u32; 2]>) {
         if let Some(camera) = world.resource::<Camera2D>() {
             self.camera = Some(*camera);
         }
+        let view = self.camera.zip(viewport).and_then(|(cam, size)| {
+            let p = cam.projection(size).ok()?;
+            Some((cam.position, Vec2::new(p.x_axis.x, p.y_axis.y).recip()))
+        });
+        self.extract_sprites(world, view);
         for mesh in &mut self.meshes {
             if let Some(e) = mesh.entity {
                 mesh.transform = world.get::<Transform2D>(e).copied().unwrap_or(Transform2D {
@@ -121,6 +133,7 @@ impl Scene {
             camera: None,
             meshes: Vec::new(),
             quads: Vec::new(),
+            culled: 0,
             sprites: Vec::new(),
         }
     }

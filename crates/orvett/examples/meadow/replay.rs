@@ -46,7 +46,7 @@ pub fn play(
         |app: &App, scene: &mut Scene, name: &str| -> Result<(), Box<dyn std::error::Error>> {
             if let Some(d) = dir {
                 std::fs::create_dir_all(d)?;
-                scene.extract(app.world());
+                scene.extract_view(app.world(), [960, 540]);
                 orvett::capture_png(scene, 960, 540, format!("{d}/{name}.png"))?;
             }
             Ok(())

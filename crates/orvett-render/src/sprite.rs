@@ -28,30 +28,80 @@ impl Sprite {
             order: 0,
         }
     }
-    fn quad(&self, mut transform: Transform2D) -> TexturedQuad {
-        let offset = (Vec2::splat(0.5) - self.anchor) * self.size * Vec2::new(1., -1.);
-        transform.translation = transform.local_to_world(offset);
+    fn quad(&self, mut transform: Transform2D, view: Option<(Vec2, Vec2)>) -> Option<TexturedQuad> {
+        let size = self.size * transform.scale;
+        let offset = (Vec2::splat(0.5) - self.anchor) * size * Vec2::new(1., -1.);
+        let (sin, cos) = transform.rotation.sin_cos();
+        transform.translation += Vec2::new(
+            cos * offset.x - sin * offset.y,
+            sin * offset.x + cos * offset.y,
+        );
+        if let Some((position, half)) = view {
+            // A rotated quad's conservative axis-aligned extent includes negative scale.
+            let h = size.abs() * 0.5;
+            let extent = h * cos.abs() + Vec2::new(h.y, h.x) * sin.abs();
+            if (transform.translation - position)
+                .abs()
+                .cmpgt(half + extent)
+                .any()
+            {
+                return None;
+            }
+        }
         if self.flip_x {
             transform.scale.x *= -1.;
         }
         if self.flip_y {
             transform.scale.y *= -1.;
         }
-        TexturedQuad {
+        Some(TexturedQuad {
             texture: self.texture.clone(),
             size: self.size,
             tint: self.tint,
             transform,
-        }
+        })
     }
 }
+#[derive(Clone, Copy, Debug, Default)]
+pub struct RenderStats {
+    pub visible_sprites: usize,
+    pub culled_sprites: usize,
+    pub draw_calls: usize,
+    pub textures: usize,
+}
 impl Scene {
-    pub(crate) fn extract_sprites(&mut self, world: &World) {
+    /// Planned draw counts for the extracted list, sampled on demand.
+    pub fn stats(&self) -> RenderStats {
+        let mut stats = RenderStats {
+            visible_sprites: self.sprites.len(),
+            culled_sprites: self.culled,
+            draw_calls: self.meshes.len(),
+            textures: 0,
+        };
+        let mut textures = std::collections::HashSet::new();
+        let mut last = None;
+        for q in self.textured_draws() {
+            let key = (q.texture.pixels().as_ptr(), q.texture.filter());
+            textures.insert(key.0);
+            if last != Some(key) {
+                stats.draw_calls += 1;
+                last = Some(key);
+            }
+        }
+        stats.textures = textures.len();
+        stats
+    }
+    pub(crate) fn extract_sprites(&mut self, world: &World, view: Option<(Vec2, Vec2)>) {
         self.sprites.clear();
-        for (entity, sprite, pose) in world.query_pair::<Sprite, Transform2D>() {
-            if sprite.visible {
-                self.sprites
-                    .push((sprite.order, entity, sprite.quad(*pose)));
+        self.culled = 0;
+        for (e, s, t) in world.query_pair::<Sprite, Transform2D>() {
+            if !s.visible {
+                continue;
+            }
+            if let Some(q) = s.quad(*t, view) {
+                self.sprites.push((s.order, e, q));
+            } else {
+                self.culled += 1;
             }
         }
         self.sprites

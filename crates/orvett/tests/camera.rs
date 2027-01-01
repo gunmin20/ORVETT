@@ -141,3 +141,49 @@ fn atlas_non_square_anchor_flip_and_no_linear_bleed() {
             .all(|p| p[..3] == [0; 3])
     );
 }
+
+#[test]
+#[ignore = "requires an adapter"]
+fn culling_preserves_rotated_edge_pixels() {
+    let mut world = World::default();
+    world.insert_resource(Camera2D::default());
+    let mut scene = Scene::clear([0.; 3]);
+    let tex = Texture::rgba(1, 1, vec![255; 4]).unwrap();
+    for x in [0., 999., 185.] {
+        let e = world.spawn();
+        let mut s = Sprite::new(tex.clone());
+        s.size = Vec2::splat(36.);
+        s.anchor = Vec2::ZERO;
+        world.insert(e, s).unwrap();
+        world
+            .insert(
+                e,
+                Transform2D {
+                    translation: Vec2::new(x, 0.),
+                    scale: Vec2::new(-1., 1.),
+                    rotation: 0.4,
+                },
+            )
+            .unwrap();
+    }
+    scene.extract(&world);
+    let pixels = render_rgba(&scene, 360, 360).unwrap();
+    scene.extract_view(&world, [360, 360]);
+    let st = scene.stats();
+    assert_eq!(
+        (
+            st.visible_sprites,
+            st.culled_sprites,
+            st.draw_calls,
+            st.textures
+        ),
+        (2, 1, 1, 1)
+    );
+    assert!(
+        pixels
+            .chunks_exact(4)
+            .enumerate()
+            .any(|(i, p)| i % 360 > 340 && p[0] > 0)
+    );
+    assert_eq!(render_rgba(&scene, 360, 360).unwrap(), pixels);
+}

@@ -12,7 +12,7 @@ pub fn run(mut app: App, mut scene: Scene) -> Result {
             app.world_mut()
                 .insert_resource(WindowSize { width, height });
             app.run_ticks(ticks)?;
-            scene.extract(app.world());
+            scene.extract_view(app.world(), [width, height]);
             orvett::capture_png(&scene, width, height, path)?;
             app.shutdown()?;
             return Ok(());

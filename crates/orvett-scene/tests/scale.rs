@@ -96,7 +96,11 @@ fn scale() {
             scene.extract(&w);
             assert_eq!(scene.textured_draws().count(), n)
         });
-        // VIEW_BENCH
+        measure("sprites_view", n, || {
+            scene.extract_view(&w, [960, 540]);
+            black_box(scene.textured_draws().count());
+        });
+        println!("render {n} {:?}", scene.stats());
         for (layout, spacing, fixed) in [
             ("sparse", 4., false),
             ("dense", 1.5, false),
@@ -122,7 +126,7 @@ fn scale() {
                     assert_eq!(count, 0)
                 }
             });
-            // CANDIDATES
+            println!("candidates {layout} {n} {}", contacts.candidates());
         }
     }
     for n in [32, 128, 256, 512] {

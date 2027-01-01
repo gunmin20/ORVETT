@@ -238,7 +238,8 @@ impl ApplicationHandler for Host<'_> {
                 if let (Some(renderer), Some(scene)) = (&mut self.renderer, &mut self.scene)
                     && window.is_minimized() != Some(true)
                 {
-                    scene.extract(self.driver.app.world());
+                    let size = window.inner_size();
+                    scene.extract_view(self.driver.app.world(), [size.width, size.height]);
                     if let Err(e) = renderer
                         .update(scene)
                         .and_then(|_| renderer.draw(|| window.pre_present_notify()))
