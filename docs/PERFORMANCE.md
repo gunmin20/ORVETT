@@ -85,3 +85,17 @@ These times include startup, procedural terrain creation, a simulation tick, dev
 ### Camera and input regression run
 
 At revision `117f26d` on the same Cloud configuration, with builds complete, the [release ECS measurements](benchmarks/117f26d-ecs.csv) gave median times of 106.986 µs for the dense pair pass and 41.109 µs for updating 10,000 entities. The [five-run capture medians](benchmarks/117f26d-capture.csv) were 389.617 ms at 960×540, 676.080 ms at 1920×1080 and 1084.943 ms at 3440×1440. Each PNG matched its original reference byte for byte. The shared host and short sample series limit comparisons between revisions.
+
+## 0.2.0 scale probes
+
+Code revision `466a599`, Rust 1.101.0 on Linux x86_64, shared Cloud Xeon Platinum 8573C, two CPU quota. See [Testing](TESTING.md) for commands. All columns are milliseconds.
+
+| Objects | Sprite extraction CPU | Sprite offscreen | Collider sweep CPU | Collider brute force CPU |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 0.050514 | 69.929 | 0.001391 | 0.012254 |
+| 1,000 | 0.572099 | 67.796 | 0.054198 | 2.307593 |
+| 10,000 | 15.574100 | 107.368 | 2.641741 | 220.373052 |
+
+Sprites share a 4×4 white texture on a 100-column grid. Extraction uses one warmup and the median of 31 dev runs. The median of three 960×540 render_rgba calls includes device creation, upload and readback with Mesa 25.0.7 Vulkan lavapipe on the CPU. It excludes PNG encoding. Both dev probes used CARGO_PROFILE_DEV_DEBUG=0 and CARGO_INCREMENTAL=0.
+
+Collision uses a separate release build and non-overlapping unit circles four units apart on a 100-column grid. The sweep column measures Contacts::update including ECS extraction and sorting after a warmup, median of eleven runs. The comparison times one all-pairs geometry scan of an already extracted list. It supports pruning on this sparse layout. Crowded scenes, moving-body resolution and physical GPU frame rates cannot be inferred from these probes.
