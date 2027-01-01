@@ -1,0 +1,13 @@
+{
+ "metadata":{"id":"gallery","version":1},
+ "objects":[
+  {"id":"camera","name":"Gallery","link":"hero","components":[{"type":"Camera","position":[0,0],"zoom":1}]},
+  {"id":"hero","name":"Checker","components":[
+   {"type":"Transform","position":[0,0],"rotation":0,"scale":[1,1]},
+   {"type":"Sprite","image":"checker.png","size":[320,320]},
+   {"type":"Collider","center":[0,0],"shape":{"Box":[160,160]},"fixed":false,"trigger":false,"layer":1,"mask":1},
+   {"type":"Animation","frames":[["checker.png",10]],"mode":"Loop"},
+   {"type":"Tilemap","path":"meadow.json"}
+  ]}
+ ]
+}

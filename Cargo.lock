@@ -314,7 +314,7 @@ checksum = "f27ae1dd37df86211c42e150270f82743308803d90a6f6e6651cd730d5e1732f"
 
 [[package]]
 name = "diagnostics"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "orvett",
 ]
@@ -357,7 +357,7 @@ checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
 
 [[package]]
 name = "ecs_bench"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "orvett",
 ]
@@ -591,7 +591,7 @@ checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
 
 [[package]]
 name = "headless"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "orvett",
 ]
@@ -604,7 +604,7 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
 name = "hello_orvett"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "orvett",
 ]
@@ -633,7 +633,7 @@ dependencies = [
 
 [[package]]
 name = "inspection"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "orvett",
 ]
@@ -1191,7 +1191,7 @@ dependencies = [
 
 [[package]]
 name = "orvett"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "orvett-app",
  "orvett-assets",
@@ -1200,6 +1200,7 @@ dependencies = [
  "orvett-ecs",
  "orvett-input",
  "orvett-render",
+ "orvett-scene",
  "orvett-tilemap",
  "orvett-window",
  "png",
@@ -1207,7 +1208,7 @@ dependencies = [
 
 [[package]]
 name = "orvett-app"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "orvett-core",
  "orvett-ecs",
@@ -1216,7 +1217,7 @@ dependencies = [
 
 [[package]]
 name = "orvett-assets"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "orvett-render",
  "orvett-tilemap",
@@ -1226,7 +1227,7 @@ dependencies = [
 
 [[package]]
 name = "orvett-collision"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "glam",
  "orvett-ecs",
@@ -1234,19 +1235,19 @@ dependencies = [
 
 [[package]]
 name = "orvett-core"
-version = "0.2.2"
+version = "0.2.3"
 
 [[package]]
 name = "orvett-ecs"
-version = "0.2.2"
+version = "0.2.3"
 
 [[package]]
 name = "orvett-input"
-version = "0.2.2"
+version = "0.2.3"
 
 [[package]]
 name = "orvett-render"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "bytemuck",
  "glam",
@@ -1257,8 +1258,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "orvett-scene"
+version = "0.2.3"
+dependencies = [
+ "orvett-assets",
+ "orvett-collision",
+ "orvett-ecs",
+ "orvett-render",
+ "orvett-tilemap",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "orvett-tilemap"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "glam",
  "orvett-collision",
@@ -1268,7 +1282,7 @@ dependencies = [
 
 [[package]]
 name = "orvett-window"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "orvett-app",
  "orvett-core",
@@ -1487,7 +1501,7 @@ dependencies = [
 
 [[package]]
 name = "registration"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "orvett",
 ]
@@ -1547,7 +1561,7 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
 name = "scenario"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "orvett",
 ]

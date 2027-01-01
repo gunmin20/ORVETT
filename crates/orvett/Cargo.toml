@@ -10,6 +10,7 @@ publish = false
 workspace = true
 
 [dependencies]
+orvett-scene.workspace = true
 orvett-assets.workspace = true
 orvett-tilemap.workspace = true
 orvett-collision.workspace = true
@@ -123,4 +124,12 @@ required-features = ["render"]
 
 [[example]]
 name = "tilemap_culling"
+required-features = ["render"]
+
+[[example]]
+name = "scene_loading"
+required-features = ["render"]
+
+[[example]]
+name = "scene_switching"
 required-features = ["render"]
