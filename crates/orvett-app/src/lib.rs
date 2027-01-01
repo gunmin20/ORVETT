@@ -216,11 +216,23 @@ impl App {
     }
 
     fn run_stage(&mut self, stage: Stage) -> Result<(), EngineError> {
+        if stage == Stage::FixedUpdate
+            && let Some(i) = self.world.resource_mut::<orvett_input::Input>()
+        {
+            i.begin_fixed();
+        }
         let mut failures = Vec::new();
         let exit =
             self.schedules
                 .schedule(stage)
                 .run(stage, &mut self.world, &self.clock, &mut failures);
+        if let Some(i) = self.world.resource_mut::<orvett_input::Input>() {
+            match stage {
+                Stage::FixedUpdate => i.end_fixed(),
+                Stage::Update => i.end_frame(),
+                _ => (),
+            }
+        }
         if exit || !failures.is_empty() {
             self.stop(failures)?;
         }

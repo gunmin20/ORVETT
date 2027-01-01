@@ -10,6 +10,7 @@ publish = false
 workspace = true
 
 [dependencies]
+orvett-input.workspace = true
 png = { workspace = true, optional = true }
 orvett-render = { workspace = true, optional = true, features = ["gpu"] }
 orvett-core.workspace = true
@@ -39,4 +40,40 @@ required-features = ["render"]
 
 [[example]]
 name = "multiple_shapes"
+required-features = ["render"]
+
+[[example]]
+name = "transform_2d"
+required-features = ["render"]
+
+[[example]]
+name = "camera_2d"
+required-features = ["render"]
+
+[[example]]
+name = "interactive_shapes"
+required-features = ["render"]
+
+[[example]]
+name = "keyboard_input"
+required-features = ["window"]
+
+[[example]]
+name = "mouse_input"
+required-features = ["window"]
+
+[[example]]
+name = "texture"
+required-features = ["render"]
+
+[[example]]
+name = "texture_filtering"
+required-features = ["render"]
+
+[[example]]
+name = "alpha_blending"
+required-features = ["render"]
+
+[[example]]
+name = "sprite_playground"
 required-features = ["render"]

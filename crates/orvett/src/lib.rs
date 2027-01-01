@@ -1,3 +1,4 @@
+#![cfg_attr(feature="render",doc=include_str!("../../../docs/SPRITES.md"))]
 //! Public entry point for the Orvett Engine.
 //!
 //! ```
@@ -19,8 +20,12 @@ pub mod prelude {
         Clock, EngineConfig, EngineError, FrameDiagnostics, Lifecycle, LifecycleEvent,
     };
     pub use orvett_ecs::{ComponentStats, Entity, InvalidEntity, World, WorldStats};
+    pub use orvett_input::{ActionMap, Button, Input, KeyCode, MouseButton};
     #[cfg(feature = "render")]
-    pub use orvett_render::{Mesh, MeshError, RenderError, Scene, Vertex, render_rgba};
+    pub use orvett_render::{
+        Camera2D, CameraError, Filter, Mat4, Mesh, MeshError, RenderError, Scene, Sprite, Texture,
+        TextureError, TexturedQuad, Transform2D, Vec2, Vertex, render_rgba,
+    };
     #[cfg(feature = "render")]
     pub use orvett_window::run_rendered;
     #[cfg(feature = "window")]

@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.7 (unreleased)
+
+- Added ECS sprite extraction, anchor, flips, visibility, tint and ordered instancing with shared textures.
+- Added sprite_playground with original pixel art, normalized controls, camera tracking, reset and headless capture.
+- Reclaim unused texture bindings and upload only the changed span of instance data.
+- Preserve unconsumed pointer motion and wheel input on cursor exit and avoid jumps on window restoration.
+- Reject unrepresentable camera projections and coordinate conversions.
+
+## 0.1.6 (unreleased)
+
+- Added PNG decoding, sRGB texture sampling, nearest and linear filters and alpha blending.
+
+## 0.1.5 (unreleased)
+
+- Added injectable input, action bindings and interactive_shapes.
+
+## 0.1.4 (unreleased)
+
+- Added Transform2D, Camera2D and aspect-correct ECS mesh rendering. See [2D rendering](docs/RENDERING.md).
+
 ## 0.1.3 (unreleased)
 
 - Added validated indexed meshes with interleaved position and color, persistent vertex and index buffers and ordered drawing.

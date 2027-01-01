@@ -10,6 +10,7 @@ publish = false
 workspace = true
 
 [dependencies]
+orvett-input = {workspace = true, optional = true}
 orvett-render = { workspace = true, optional = true, features = ["gpu"] }
 orvett-core = {workspace = true, optional = true}
 orvett-app = {workspace = true, optional = true}
@@ -17,8 +18,9 @@ winit = { workspace = true, optional = true }
 
 [features]
 render = ["native", "dep:orvett-render"]
-native = ["dep:winit", "dep:orvett-core", "dep:orvett-app"]
+native = ["dep:orvett-input", "dep:winit", "dep:orvett-core", "dep:orvett-app"]
 
 [dev-dependencies]
 orvett-core.workspace = true
 orvett-app.workspace = true
+orvett-input.workspace = true

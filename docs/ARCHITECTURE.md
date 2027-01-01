@@ -1,6 +1,6 @@
 # Runtime architecture
 
-The examples depend only on the public `orvett::prelude`. The facade re-exports three libraries by default. Its window feature adds orvett-window, which depends on app, core and winit. Only `orvett-app` depends on both lower layers. Core and ECS are independent.
+The facade re-exports app, core, ECS and input by default. The window feature adds the winit host. The render feature enables GPU rendering and PNG capture. App owns a World and a Clock. Neither core nor ECS depends on a display, GPU or native event library.
 
 ## One frame
 
@@ -82,3 +82,13 @@ A Scene owns a linear RGB clear color and an ordered list of immutable meshes. M
 The host retains CPU geometry for resume. On initialization the renderer validates WGSL and the target-specific pipeline under separate wgpu error scopes. It uploads one vertex and one index buffer per mesh. Each redraw acquires a texture, creates a view and encoder, clears once and issues indexed draws in insertion order. Later geometry covers earlier geometry. No mesh arrays, GPU buffers or pipelines are rebuilt per frame or on ordinary resize. Resizing changes the viewport aspect ratio. There is no camera or depth buffer yet.
 
 For one-shot capture, render_rgba returns tightly packed top-to-bottom bytes. The facade's capture_png adds sRGB metadata. Both are blocking diagnostics and create a fresh device per call.
+
+## 0.1.4 camera
+
+The host extracts mesh transforms and an optional camera from the existing World at redraw. Each mesh has a persistent model-view-projection uniform. Offscreen captures share the same transform path. See [coordinates and matrix order](RENDERING.md).
+
+## Interactive 2D in 0.1.7
+
+The facade exports platform-independent orvett-input alongside app, core and ECS. Input is an optional world resource. The host converts native events. Cursor exit only invalidates the last position. The window driver uses the previous physical size to detect restoration and discard hidden pointer samples while preserving motion during ordinary resizes. The app selects the fixed or frame changes at stage boundaries, preserving the existing order and number of systems. See [Input](INPUT.md).
+
+The renderer reads ECS state without owning a second world. Scene::extract reuses a draw list of visible Sprite and Transform2D pairs, sorted by order and entity. Textured draws share a camera uniform and unit XY/UV vertices. Per-instance axes encode local rotation and scale, including flips. Texture keys use weak ownership. After the last image handle disappears, the next synchronization removes the binding. A changed contiguous span is uploaded to the retained instance buffer. See [Sprites](SPRITES.md).

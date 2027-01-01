@@ -1,4 +1,4 @@
-# Headless ECS measurements
+# Performance measurements
 
 Run `cargo run --release -p ecs_bench > results.csv` from the workspace. No GPU or third-party crates are required. Record the Git revision, rustc -Vv, host and load conditions alongside each CSV. Use the same compiler, build profile and hardware for comparisons.
 
@@ -67,3 +67,21 @@ At revision `9c0ffcc`, three separate runs of the full release ecs_bench binary 
 Revision `629472b` repeated the 0.0.4 release comparison on Debian 13, Linux 6.18.64 x86_64, Xeon Platinum 8573C, Rust and Cargo 1.101.0. In each of [three](benchmarks/clustered-1.csv) [independent](benchmarks/clustered-2.csv) [runs](benchmarks/clustered-3.csv), the smaller keys occupy a contiguous group at the start or end of 10,000 larger-column entries. Nonmatches use adjacent extra slots. The same five warmups and 31 samples cover six sizes and three overlaps in both placements.
 
 At 100 shared entries, median probe/merge times across runs were 2.250/0.743 µs at the start and 4.539/35.797 µs at the end. The merge can finish early when it exhausts the smaller stream. At 1,000 and 1,250 smaller entries merge won across both placements here, while earlier 0.0.4 results at a smaller world size favored probing at those ratios. At or above 25% merge won all 18 clustered cases in every run. Retain the current rule pending validation across additional world sizes and CPUs.
+
+## 0.1.7 software rendering and ECS
+
+Code revision `cc84013`, Rust and Cargo 1.101.0, Linux x86_64 Codex Cloud reporting Intel Xeon Platinum 8573C, no concurrent builds during these measurements. Shared host load is uncontrolled. On the [release ECS run](benchmarks/cc84013-ecs.csv) with 10,000 entities the median was 95.501 µs for the dense pair pass and 40.217 µs for update. The CSV contains all 12 workloads, warmup and sample counts and p95.
+
+[Capture measurements](benchmarks/cc84013-capture.csv) use the unoptimized dev example with CARGO_PROFILE_DEV_DEBUG=0 and CARGO_INCREMENTAL=0 on Mesa 25.0.7 lavapipe (Vulkan CPU, llvmpipe LLVM 19.1.7). For each resolution, launch `target/debug/examples/sprite_playground --offscreen /tmp/measured.png WIDTH HEIGHT` once to warm caches and five more times in separate processes. Time process launch through exit with a monotonic clock. Compare file bytes after timing. All captures matched their same-size reference.
+
+| Physical pixels | Median elapsed ms |
+| --- | ---: |
+| 960×540 | 454.665 |
+| 1920×1080 | 660.455 |
+| 3440×1440 | 1179.723 |
+
+These times include startup, procedural terrain creation, a simulation tick, device creation, upload, rendering, blocking readback, PNG encoding and file output. They cannot predict frame rate, hardware GPU performance or a speedup from batching.
+
+### Camera and input regression run
+
+At revision `117f26d` on the same Cloud configuration, with builds complete, the [release ECS measurements](benchmarks/117f26d-ecs.csv) gave median times of 106.986 µs for the dense pair pass and 41.109 µs for updating 10,000 entities. The [five-run capture medians](benchmarks/117f26d-capture.csv) were 389.617 ms at 960×540, 676.080 ms at 1920×1080 and 1084.943 ms at 3440×1440. Each PNG matched its original reference byte for byte. The shared host and short sample series limit comparisons between revisions.

@@ -1,5 +1,6 @@
-use super::{Scene, Vertex};
-use std::{fmt, sync::mpsc};
+mod quad;
+use super::{Camera2D, Mat4, Scene, Vertex};
+use std::{cell::Cell, fmt, sync::mpsc};
 use wgpu::util::DeviceExt;
 use wgpu::*;
 
@@ -13,6 +14,10 @@ fn desktop_instance() -> Instance {
 }
 
 struct GpuMesh {
+    uniform: Buffer,
+    group: BindGroup,
+    model: Mat4,
+    last: Cell<Option<Mat4>>,
     vertices: Buffer,
     indices: Buffer,
     count: u32,
@@ -30,7 +35,9 @@ impl std::error::Error for RenderError {}
 struct Gpu {
     device: Device,
     queue: Queue,
+    camera: Option<Camera2D>,
     clear: Color,
+    quads: Option<quad::Quads>,
     meshes: Vec<GpuMesh>,
     pipeline: Option<RenderPipeline>,
 }
@@ -64,6 +71,8 @@ impl Gpu {
             Self {
                 device,
                 queue,
+                camera: scene.camera,
+                quads: None,
                 meshes: Vec::new(),
                 pipeline: None,
                 clear: Color { r, g, b, a: 1. },
@@ -94,11 +103,57 @@ impl Gpu {
                     usage,
                 })
             };
+            let uniform = self.device.create_buffer(&BufferDescriptor {
+                label: Some("model to clip"),
+                size: 64,
+                usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            });
+            let group = self.device.create_bind_group(&BindGroupDescriptor {
+                label: None,
+                layout: &self.pipeline.as_ref().unwrap().get_bind_group_layout(0),
+                entries: &[BindGroupEntry {
+                    binding: 0,
+                    resource: uniform.as_entire_binding(),
+                }],
+            });
             self.meshes.push(GpuMesh {
+                uniform,
+                group,
+                model: mesh.transform.matrix(),
+                last: Cell::new(None),
                 vertices: upload(vertices, BufferUsages::VERTEX),
                 indices: upload(indices, BufferUsages::INDEX),
                 count: mesh.indices().len() as u32,
             });
+        }
+        self.sync_quads(scene, format)
+    }
+    fn sync_quads(&mut self, scene: &Scene, format: TextureFormat) -> Result<(), RenderError> {
+        if self.quads.is_none() && scene.textured_draws().next().is_some() {
+            self.quads = Some(quad::Quads::new(&self.device, format)?);
+        }
+        if let Some(quads) = &mut self.quads {
+            quads.sync(&self.device, &self.queue, scene.textured_draws())?;
+        }
+        Ok(())
+    }
+    fn matrices(&self, size: [u32; 2]) -> Result<(), RenderError> {
+        let vp = if let Some(c) = self.camera {
+            c.projection(size).map_err(|e| RenderError(e.to_string()))? * c.view()
+        } else {
+            Mat4::IDENTITY
+        };
+        if let Some(q) = &self.quads {
+            q.camera(&self.queue, vp);
+        }
+        for mesh in &self.meshes {
+            let mvp = vp * mesh.model;
+            if mesh.last.get() != Some(mvp) {
+                self.queue
+                    .write_buffer(&mesh.uniform, 0, bytemuck::bytes_of(&mvp.to_cols_array()));
+                mesh.last.set(Some(mvp));
+            }
         }
         Ok(())
     }
@@ -108,9 +163,28 @@ impl Gpu {
         format: TextureFormat,
         source: &str,
     ) -> Result<RenderPipeline, RenderError> {
+        Self::create_pipeline(
+            device,
+            format,
+            source,
+            &[VertexBufferLayout {
+                array_stride: size_of::<Vertex>() as u64,
+                step_mode: VertexStepMode::Vertex,
+                attributes: &vertex_attr_array![0=>Float32x2,1=>Float32x3],
+            }],
+            None,
+        )
+    }
+    fn create_pipeline(
+        device: &Device,
+        format: TextureFormat,
+        source: &str,
+        buffers: &[VertexBufferLayout<'_>],
+        blend: Option<BlendState>,
+    ) -> Result<RenderPipeline, RenderError> {
         device.push_error_scope(ErrorFilter::Validation);
         let module = device.create_shader_module(ShaderModuleDescriptor {
-            label: Some("Orvett color"),
+            label: Some("Orvett 2D"),
             source: ShaderSource::Wgsl(source.into()),
         });
         if let Some(e) = pollster::block_on(device.pop_error_scope()) {
@@ -118,23 +192,23 @@ impl Gpu {
         }
         device.push_error_scope(ErrorFilter::Validation);
         let pipeline = device.create_render_pipeline(&RenderPipelineDescriptor {
-            label: Some("Orvett color"),
+            label: Some("Orvett 2D"),
             layout: None,
             vertex: VertexState {
                 module: &module,
                 entry_point: Some("vs_main"),
                 compilation_options: Default::default(),
-                buffers: &[VertexBufferLayout {
-                    array_stride: size_of::<Vertex>() as u64,
-                    step_mode: VertexStepMode::Vertex,
-                    attributes: &vertex_attr_array![0=>Float32x2,1=>Float32x3],
-                }],
+                buffers,
             },
             fragment: Some(FragmentState {
                 module: &module,
                 entry_point: Some("fs_main"),
                 compilation_options: Default::default(),
-                targets: &[Some(format.into())],
+                targets: &[Some(ColorTargetState {
+                    format,
+                    blend,
+                    write_mask: ColorWrites::ALL,
+                })],
             }),
             primitive: Default::default(),
             depth_stencil: None,
@@ -165,10 +239,14 @@ impl Gpu {
             if let Some(pipeline) = &self.pipeline {
                 pass.set_pipeline(pipeline);
                 for mesh in &self.meshes {
+                    pass.set_bind_group(0, &mesh.group, &[]);
                     pass.set_vertex_buffer(0, mesh.vertices.slice(..));
                     pass.set_index_buffer(mesh.indices.slice(..), IndexFormat::Uint32);
                     pass.draw_indexed(0..mesh.count, 0, 0..1);
                 }
+            }
+            if let Some(q) = &self.quads {
+                q.draw(&mut pass);
             }
         }
         encoder
@@ -214,6 +292,7 @@ impl SurfaceRenderer {
             active: false,
         };
         renderer.resize(width, height);
+
         Ok(renderer)
     }
 
@@ -227,11 +306,26 @@ impl SurfaceRenderer {
         }
     }
 
+    /// Refresh per-draw transforms. Geometry remains resident until suspension.
+    pub fn update(&mut self, scene: &Scene) -> Result<(), RenderError> {
+        if scene.meshes.len() != self.gpu.meshes.len() {
+            return Err(RenderError("mesh count changed after upload".into()));
+        }
+        self.gpu.sync_quads(scene, self.config.format)?;
+        self.gpu.camera = scene.camera;
+        for (gpu, mesh) in self.gpu.meshes.iter_mut().zip(&scene.meshes) {
+            gpu.model = mesh.transform.matrix();
+        }
+
+        Ok(())
+    }
+
     /// Transient acquisition failures skip this frame. The host schedules the next redraw.
     pub fn draw(&self, before_present: impl FnOnce()) -> Result<(), RenderError> {
         if !self.active {
             return Ok(());
         }
+        self.gpu.matrices([self.config.width, self.config.height])?;
         let frame = match self.surface.get_current_texture() {
             Ok(frame) => frame,
             Err(SurfaceError::Lost | SurfaceError::Outdated) => {
@@ -262,6 +356,7 @@ pub fn render_rgba(scene: &Scene, width: u32, height: u32) -> Result<Vec<u8>, Re
     if !valid_size(width, height, limits.max_texture_dimension_2d) {
         return Err(RenderError("invalid texture size".into()));
     }
+    gpu.matrices([width, height])?;
     let row = width * 4;
     let stride = row.next_multiple_of(COPY_BYTES_PER_ROW_ALIGNMENT);
     let size = u64::from(stride) * u64::from(height);

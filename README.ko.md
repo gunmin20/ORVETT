@@ -4,9 +4,20 @@
 
 오브벳은 Rust로 개발하는 경량 모듈형 게임 엔진입니다. 사람과 AI 에이전트가 같은 API로 게임을 만들고 실행 상태를 살펴보며 테스트할 수 있도록 설계합니다. 인터넷 연결, 사용 정보 전송, 유료 구독이나 AI 서비스 없이도 게임과 시뮬레이션을 실행할 수 있어야 합니다.
 
-## 0.1.3 · 1단계 · 미출시
+## 0.1.7 · 1단계 · 미출시
 
-기본 실행 방식은 헤드리스 시뮬레이션이며 데스크톱 창 기능을 선택적으로 켤 수 있습니다. 세대 번호를 사용하는 자체 ECS, 타입별 리소스, 등록 순서대로 실행되는 시스템, 플러그인, 수동 프레임 진행, 처리 횟수가 제한된 고정 업데이트, 구조화된 생명주기 로그를 구현했습니다. 공개 API는 실험 단계입니다. 입력, 물리, 네트워크, 절차적 생성, 에디터와 AI 기반 상태 검사 도구는 향후 계획입니다.
+택배 로봇을 WASD 또는 방향키로 이동해 보세요. 휠로 확대·축소하고 R로 초기화하며 ESC로 종료합니다. 커서가 창 밖으로 나가도 아직 처리하지 않은 휠 입력은 유지됩니다. 예제는 픽셀 그림을 직접 생성하며 게임에서 사용하는 ECS, 입력, 렌더링 API로 동작합니다.
+
+```sh
+cargo run -p orvett --features render --example sprite_playground
+cargo run -p orvett --features render --example sprite_playground -- --offscreen courier.png 1920 1080
+```
+
+![다리 옆의 택배 로봇](docs/images/sprite_playground.png)
+
+[스프라이트 예제](docs/SPRITES.md), [입력 주입](docs/INPUT.md), [카메라와 텍스처](docs/RENDERING.md) 문서에서 실행과 수정 방법을 확인하세요. Linux 렌더링에는 Vulkan이 필요하며 오프스크린 캡처에도 어댑터가 필요합니다.
+
+기본 실행 방식은 헤드리스 시뮬레이션이며 데스크톱 창 기능을 선택적으로 켤 수 있습니다. 세대 번호를 사용하는 자체 ECS, 타입별 리소스, 등록 순서대로 실행되는 시스템, 플러그인, 수동 프레임 진행, 처리 횟수가 제한된 고정 업데이트, 구조화된 생명주기 로그를 구현했습니다. 공개 API는 실험 단계입니다. 물리, 네트워크, 절차적 생성, 에디터와 AI 기반 상태 검사 도구는 향후 계획입니다.
 
 게임은 `orvett`의 공개 API를 사용합니다. `orvett-app`은 시스템 실행 순서를 관리하고 `orvett-core`의 시계와 `orvett-ecs`의 월드를 소유합니다. 자세한 내용은 [아키텍처 문서](docs/ARCHITECTURE.md)를 참고하세요.
 
@@ -31,7 +42,7 @@ cargo run -p diagnostics
 GPU 렌더링을 사용하려면 `cargo run -p orvett --features render --example clear_color`를 실행하세요. 명령 끝에 `-- --offscreen frame.png`를 붙이면 창 없이 이미지를 저장합니다. 두 방식 모두 호환 어댑터가 필요합니다. 기본 빌드에는 wgpu와 winit이 포함되지 않습니다.
 `--example triangle`을 사용하면 WGSL 셰이더가 세 꼭짓점의 색을 보간하는 삼각형을 그립니다.
 
-`--example quad`는 인덱스를 공유하는 사각형을, `--example multiple_shapes`는 여러 메시를 겹친 풍경을 그립니다. `render` 기능을 켠 뒤 `run_rendered(&mut app, WindowConfig::default(), Scene::triangle())`으로 장면을 표시할 수 있습니다. 정점 위치는 클립 공간 좌표이며 창 크기에 따라 그림의 가로와 세로가 각각 조정됩니다.
+`--example quad`는 인덱스를 공유하는 사각형을, `--example multiple_shapes`는 여러 메시를 겹친 풍경을 그립니다. `render` 기능을 켠 뒤 `run_rendered(&mut app, WindowConfig::default(), Scene::triangle())`으로 장면을 표시할 수 있습니다. 카메라를 생략하면 정점 위치는 클립 공간 좌표이며 창 크기에 따라 그림의 가로와 세로가 각각 조정됩니다.
 
 ![Vulkan lavapipe로 렌더링한 여러 메시](docs/images/multiple_shapes.png)
 
