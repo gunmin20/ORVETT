@@ -82,6 +82,10 @@ fn setup() -> (App, Scene, Entity) {
     }
     place(w, &art::sign(), 34, -23, 3);
     let player = place(w, &art::courier(), 0, 0, 10);
+    // Use a texel boundary as pivot so odd-sized sprites align at integral zoom.
+    let courier = w.get_mut::<Sprite>(player).unwrap();
+    let pixels = courier.size / 3.;
+    courier.anchor = (pixels * 0.5).floor() / pixels;
     app.add_system(Stage::FixedUpdate, move |w, c| {
         let i = w.resource::<Input>().unwrap();
         if i.just_pressed(KeyCode::Escape) {
@@ -172,5 +176,30 @@ mod tests {
             .count();
         eprintln!("changed pixels {changed}");
         assert!(changed > 10000);
+    }
+    #[test]
+    #[ignore = "requires an adapter"]
+    fn courier_outline_is_pixel_aligned() {
+        let (mut app, mut scene, _) = setup();
+        app.run_ticks(1).unwrap();
+        scene.extract(app.world());
+        for (w, h) in [(960, 540), (1920, 1080), (3440, 1440)] {
+            let image = render_rgba(&scene, w, h).unwrap();
+            let mut lo = (w, h);
+            let mut hi = (0, 0);
+            let radius = h / 10;
+            for y in h / 2 - radius..h / 2 + radius {
+                for x in w / 2 - radius..w / 2 + radius {
+                    let index = ((y * w + x) * 4) as usize;
+                    if image[index..index + 3] == [22, 39, 67] {
+                        lo = (lo.0.min(x), lo.1.min(y));
+                        hi = (hi.0.max(x + 1), hi.1.max(y + 1));
+                    }
+                }
+            }
+            // The outline spans 19 by 25 texels, each three units across.
+            let pixel = h / 180;
+            assert_eq!((hi.0 - lo.0, hi.1 - lo.1), (19 * pixel, 25 * pixel));
+        }
     }
 }
