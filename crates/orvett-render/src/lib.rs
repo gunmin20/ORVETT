@@ -1,4 +1,6 @@
 //! 2D geometry with optional GPU rendering.
+mod atlas;
+pub use atlas::*;
 mod camera;
 mod sprite;
 pub use sprite::Sprite;

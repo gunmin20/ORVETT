@@ -19,7 +19,8 @@ pub(super) struct Quads {
     group: BindGroup,
     unit: Buffer,
     instances: Buffer,
-    staging: Vec<[f32; 10]>,
+    dirty: Vec<Range<usize>>,
+    staging: Vec<[f32; 14]>,
     bindings: Vec<Binding>,
     batches: Vec<(usize, Range<u32>)>,
 }
@@ -36,9 +37,9 @@ impl Quads {
                     attributes: &vertex_attr_array![0=>Float32x2,1=>Float32x2],
                 },
                 VertexBufferLayout {
-                    array_stride: 40,
+                    array_stride: 56,
                     step_mode: VertexStepMode::Instance,
-                    attributes: &vertex_attr_array![2=>Float32x4,3=>Float32x2,4=>Float32x4],
+                    attributes: &vertex_attr_array![2=>Float32x4,3=>Float32x2,4=>Float32x4,5=>Float32x4],
                 },
             ],
             Some(BlendState::ALPHA_BLENDING),
@@ -76,7 +77,8 @@ impl Quads {
             previous: Cell::new(None),
             group,
             unit,
-            instances: Self::buffer(device, 40),
+            instances: Self::buffer(device, 56),
+            dirty: Vec::new(),
             staging: Vec::new(),
             bindings: Vec::new(),
             batches: Vec::new(),
@@ -99,7 +101,7 @@ impl Quads {
         if let Some(id) = self.bindings.iter().position(|b| b.image.matches(image)) {
             return Ok(id);
         }
-        let [width, height] = image.size();
+        let [width, height] = image.image_size();
         if width.max(height) > device.limits().max_texture_dimension_2d {
             return Err(RenderError("texture exceeds device dimensions".into()));
         }
@@ -165,7 +167,7 @@ impl Quads {
         quads: impl Iterator<Item = &'a TexturedQuad>,
     ) -> Result<(), RenderError> {
         self.bindings.retain(|b| b.image.live());
-        let mut dirty = 0..0;
+        self.dirty.clear();
         let mut count = 0;
         self.batches.clear();
         for q in quads {
@@ -175,6 +177,7 @@ impl Quads {
             let t = q.transform.translation;
             let [r, g, b, a] = q.tint;
             let n = count as u32;
+            let [u, v, right, bottom] = q.texture.uv_rect();
             let instance = [
                 extent.x * c,
                 extent.x * s,
@@ -186,12 +189,19 @@ impl Quads {
                 g,
                 b,
                 a,
+                u,
+                v,
+                right,
+                bottom,
             ];
             if self.staging.get(count) != Some(&instance) {
-                if dirty.is_empty() {
-                    dirty.start = count;
+                if let Some(last) = self.dirty.last_mut()
+                    && last.end == count
+                {
+                    last.end += 1;
+                } else {
+                    self.dirty.push(count..count + 1);
                 }
-                dirty.end = count + 1;
                 if count == self.staging.len() {
                     self.staging.push(instance);
                 } else {
@@ -213,14 +223,15 @@ impl Quads {
             return Err(RenderError("instance data exceeds device limits".into()));
         }
         if len > self.instances.size() {
-            dirty = 0..count;
+            self.dirty.clear();
+            self.dirty.push(0..count);
             self.instances = Self::buffer(
                 device,
                 len.next_power_of_two().min(device.limits().max_buffer_size),
             );
         }
-        if !dirty.is_empty() {
-            let offset = dirty.start * size_of::<[f32; 10]>();
+        for dirty in self.dirty.drain(..) {
+            let offset = dirty.start * size_of::<[f32; 14]>();
             queue.write_buffer(
                 &self.instances,
                 offset as u64,
