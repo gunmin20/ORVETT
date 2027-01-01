@@ -6,7 +6,9 @@ A lightweight, modular, AI-native game engine written in Rust.
 
 Orvett aims to let people and coding agents build, inspect and test games through the same engine APIs. Local games and simulations must work offline without telemetry, subscriptions or AI services.
 
-## 0.1.5 · Phase 1 · unreleased
+## 0.1.6 · Phase 1 · unreleased
+
+Added PNG decoding, sRGB texture sampling, nearest and linear filters and alpha blending.
 
 Added injectable input, action bindings and interactive_shapes.
 

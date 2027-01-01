@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6 (unreleased)
+
+- Added PNG decoding, sRGB texture sampling, nearest and linear filters and alpha blending.
+
 ## 0.1.5 (unreleased)
 
 - Added injectable input, action bindings and interactive_shapes.
