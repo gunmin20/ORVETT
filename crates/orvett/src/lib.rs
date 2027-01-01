@@ -16,6 +16,7 @@
 
 pub mod prelude {
     pub use orvett_app::{App, Context, Plugin, RegistrationError, Stage, SystemFailure};
+    pub use orvett_collision::*;
     pub use orvett_core::{
         Clock, EngineConfig, EngineError, FrameDiagnostics, Lifecycle, LifecycleEvent,
     };
@@ -25,7 +26,7 @@ pub mod prelude {
     pub use orvett_render::{
         AnimationClip, AnimationFrame, AnimationPlayer, AtlasRegion, Camera2D, CameraError, Filter,
         Mat4, Mesh, MeshError, Playback, RenderError, Scene, Sprite, SpriteSheet, Texture,
-        TextureAtlas, TextureError, TexturedQuad, Transform2D, Vec2, Vertex, render_rgba,
+        TextureAtlas, TextureError, TexturedQuad, Transform2D, Vertex, render_rgba,
     };
     #[cfg(feature = "render")]
     pub use orvett_window::run_rendered;
