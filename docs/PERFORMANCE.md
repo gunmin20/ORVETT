@@ -81,3 +81,7 @@ Code revision `cc84013`, Rust and Cargo 1.101.0, Linux x86_64 Codex Cloud report
 | 3440×1440 | 1179.723 |
 
 These times include startup, procedural terrain creation, a simulation tick, device creation, upload, rendering, blocking readback, PNG encoding and file output. They cannot predict frame rate, hardware GPU performance or a speedup from batching.
+
+### Camera and input regression run
+
+At revision `117f26d` on the same Cloud configuration, with builds complete, the [release ECS measurements](benchmarks/117f26d-ecs.csv) gave median times of 106.986 µs for the dense pair pass and 41.109 µs for updating 10,000 entities. The [five-run capture medians](benchmarks/117f26d-capture.csv) were 389.617 ms at 960×540, 676.080 ms at 1920×1080 and 1084.943 ms at 3440×1440. Each PNG matched its original reference byte for byte. The shared host and short sample series limit comparisons between revisions.

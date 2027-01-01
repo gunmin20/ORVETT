@@ -5,6 +5,8 @@
 - Added ECS sprite extraction, anchor, flips, visibility, tint and ordered instancing with shared textures.
 - Added sprite_playground with original pixel art, normalized controls, camera tracking, reset and headless capture.
 - Reclaim unused texture bindings and upload only the changed span of instance data.
+- Preserve unconsumed pointer motion and wheel input on cursor exit and avoid jumps on window restoration.
+- Reject unrepresentable camera projections and coordinate conversions.
 
 ## 0.1.6 (unreleased)
 

@@ -15,9 +15,9 @@
 
 ## Validation
 
-Linux x86_64, code revision `cc84013`, stable Rust and Cargo 1.101.0. All [required checks](TESTING.md) passed offline including both feature configurations of check, Clippy, tests and rustdoc. Default tests passed 79 with two timing cases skipped. All features passed 85 with eleven opt-in cases skipped. The suites overlap. The skipped cases passed separately, including seven renderer tests, two camera/sprite readback tests and two release ECS timing tests. Three playground tests passed separately. Release scenario tests passed 16. All headless examples, 12 benchmark workloads, 14 Xvfb examples and the missing-driver regression passed.
+Linux x86_64, code revision `117f26d`, stable Rust and Cargo 1.101.0. All [required checks](TESTING.md) passed offline including both feature configurations of check, Clippy, tests and rustdoc. Default tests passed 81 with two timing cases skipped. All features passed 89 with eleven opt-in cases skipped. The suites overlap. The skipped cases passed separately, including seven renderer tests, two camera/sprite readback tests and two release ECS timing tests. Three playground tests passed separately. Release scenario tests passed 16. All headless examples, 12 benchmark workloads, 14 Xvfb examples and the missing-driver regression passed.
 
-Mesa 25.0.7 lavapipe on Vulkan (CPU llvmpipe, LLVM 19.1.7) produced the [reference PNG](images/sprite_playground.png). The courier outline measured 57×75, 114×150 and 152×200 at 960×540, 1920×1080 and 3440×1440 respectively. Injecting D for twenty ticks changed 426,423 of 518,400 pixels at 960×540. In a separate Xvfb session, XTest input changed 4,057 of 6,420 sample positions on movement and 4,906 on zoom. A repeated sample at rest matched each frame. R restored the initial samples and Escape exited after resizing to 640×480. These interactive counts depend on event timing. See [measurements](PERFORMANCE.md).
+Mesa 25.0.7 lavapipe on Vulkan (CPU llvmpipe, LLVM 19.1.7) produced the [reference PNG](images/sprite_playground.png). The courier outline measured 57×75, 114×150 and 152×200 at 960×540, 1920×1080 and 3440×1440 respectively. Injecting D for twenty ticks changed 426,423 of 518,400 pixels at 960×540. In a separate Xvfb session, XTest input changed 4,165 of 6,420 sample positions on movement and 4,865 on zoom. A repeated sample at rest matched each frame. R restored the initial samples and Escape exited after resizing to 640×480. Interactive shapes changed 334 samples on movement and 579 on zoom. These interactive counts depend on event timing. See [measurements](PERFORMANCE.md).
 
 ### Earlier validation
 
@@ -62,7 +62,7 @@ The query rule is conservative for larger columns at 10–12.5% density. Measure
 
 Accepted plugins run synchronously and can still panic. Checked registration guards lifecycle state only. A sequence of registrations does not roll back earlier successes.
 
-Meshes have static geometry and dynamic transforms. Only camera-free scenes stretch with the window. Offscreen capture blocks and recreates the device. Linux rendering requires Vulkan. Surface loss, timeout, OS minimization, device exhaustion and suspend/resume have not been induced on a physical desktop. Zero dimensions are covered by unit tests.
+Meshes have static geometry and dynamic transforms. Only camera-free scenes stretch with the window. Offscreen capture blocks and recreates the device. Linux rendering requires Vulkan. Surface loss, timeout, OS minimization, device exhaustion and suspend/resume have not been induced on a physical desktop. Unit tests cover zero-size restoration, occlusion, cursor exit with queued wheel and motion events, and camera overflow.
 
 One active camera per scene. No sprite culling, animation or texture atlas yet. Input exposes a subset of physical keys. Repeated edges in one stage interval coalesce. The example bounds movement but has no collision or item collection. Fractional zoom can yield uneven pixel widths.
 

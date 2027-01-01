@@ -78,6 +78,8 @@ After [caching dependencies](DEVELOPMENT.md), keep DISPLAY and WAYLAND_DISPLAY u
 
 ```sh
 cargo test --workspace --all-features
+# Focused camera and window regressions without a display or adapter
+cargo test -p orvett-window -p orvett-render --all-features
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo doc --workspace --all-features --no-deps
 cargo tree -p orvett --no-default-features
