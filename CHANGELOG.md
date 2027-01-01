@@ -1,5 +1,8 @@
 # Changelog
 
+n## 0.1.8 (unreleased)
+
+- Added checked atlas views, fixed-tick animation, sparse GPU uploads and three character examples.
 ## 0.1.7 (unreleased)
 
 - Added ECS sprite extraction, anchor, flips, visibility, tint and ordered instancing with shared textures.

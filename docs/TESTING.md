@@ -125,3 +125,7 @@ done
 ```
 
 The two ignored commands need an adapter. Projection tests measure square bounds after eight ticks at four aspect ratios with one-pixel rounding tolerance. The playground test compares full RGBA frames before and after twenty ticks of injected D input. In a live window hold D, scroll, tap R and press Escape. Verify that the terrain moves, zoom changes, reset restores the starting composition and Escape runs shutdown. For a manual focus check, release D outside the window and return.
+
+## Atlas, animation and sizing
+
+Run `cargo test -p orvett-render` for tick and region validation. The camera adapter suite above includes linear filtering, flipped non-square regions and an off-center anchor. Run `cargo test -p orvett --features render --test scale -- --ignored --nocapture` on an adapter to measure extraction and full offscreen readback.

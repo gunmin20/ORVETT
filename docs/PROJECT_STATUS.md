@@ -1,6 +1,6 @@
 # Project status
 
-**0.1.7 · Phase 1 · unreleased**. Seven engine libraries and optional graphics examples. The default facade uses only local crates. A fresh Cargo cache needs [registry preparation](DEVELOPMENT.md) for optional dependency resolution.
+**0.1.8 · Phase 1 · unreleased**. Seven engine libraries and optional graphics examples. The default facade uses only local crates. A fresh Cargo cache needs [registry preparation](DEVELOPMENT.md) for optional dependency resolution.
 
 - The window feature enables winit 0.30.13 through orvett-window. The desktop host publishes physical size, supplies elapsed time and handles pause, resume and shutdown. The render feature adds wgpu presentation and offscreen readback.
 - Static scenes support indexed triangles, linear RGB vertex colors and ordered opaque drawing. The desktop host reuses the pipeline and GPU buffers across redraws and resizes. Offscreen capture supports RGBA readback and PNG export.
@@ -13,7 +13,13 @@
 - 0.1.6 — Added PNG decoding, sRGB texture sampling, nearest and linear filters and alpha blending.
 - 0.1.7 — [Sprite playground](SPRITES.md) combines sorted sprite extraction, shared texture instances, a following camera and [injectable controls](INPUT.md). The demo uses original pixel art and tile terrain generated locally.
 
+- 0.1.8 — [Atlas animation](ANIMATION.md) supports arbitrary rectangles, grid sheets and fixed-tick playback.
+
 ## Validation
+
+0.1.8 passed all-feature workspace tests, the three camera adapter cases and offscreen capture of all three new examples.
+
+### 0.1.7 baseline
 
 Linux x86_64, code revision `117f26d`, stable Rust and Cargo 1.101.0. All [required checks](TESTING.md) passed offline including both feature configurations of check, Clippy, tests and rustdoc. Default tests passed 81 with two timing cases skipped. All features passed 89 with eleven opt-in cases skipped. The suites overlap. The skipped cases passed separately, including seven renderer tests, two camera/sprite readback tests and two release ECS timing tests. Three playground tests passed separately. Release scenario tests passed 16. All headless examples, 12 benchmark workloads, 14 Xvfb examples and the missing-driver regression passed.
 
@@ -64,8 +70,8 @@ Accepted plugins run synchronously and can still panic. Checked registration gua
 
 Meshes have static geometry and dynamic transforms. Only camera-free scenes stretch with the window. Offscreen capture blocks and recreates the device. Linux rendering requires Vulkan. Surface loss, timeout, OS minimization, device exhaustion and suspend/resume have not been induced on a physical desktop. Unit tests cover zero-size restoration, occlusion, cursor exit with queued wheel and motion events, and camera overflow.
 
-One active camera per scene. No sprite culling, animation or texture atlas yet. Input exposes a subset of physical keys. Repeated edges in one stage interval coalesce. The example bounds movement but has no collision or item collection. Fractional zoom can yield uneven pixel widths.
+One active camera per scene. No sprite culling yet. Input exposes a subset of physical keys. Repeated edges in one stage interval coalesce. The example bounds movement but has no collision or item collection. Fractional zoom can yield uneven pixel widths.
 
-**Recommended next milestone — 0.1.8.** Add validated atlas regions and fixed-tick sprite animation. Test clipping, flip and anchor behavior with non-square frames and preserve ordered batching.
+**Recommended next milestone — 0.1.9.** Add headless collision queries, kinematic movement and contact events.
 
 Validate Windows and macOS when hosts are available. See the [roadmap](ROADMAP.md).

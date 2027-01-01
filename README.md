@@ -6,7 +6,8 @@ A lightweight, modular, AI-native game engine written in Rust.
 
 Orvett aims to let people and coding agents build, inspect and test games through the same engine APIs. Local games and simulations must work offline without telemetry, subscriptions or AI services.
 
-## 0.1.7 · Phase 1 · unreleased
+## 0.1.8 · Phase 1 · unreleased
+nTry [fixed-tick animation](docs/ANIMATION.md) with `cargo run -p orvett --features render --example animated_character`.
 
 Play the courier demo with WASD or the arrow keys. Scroll to zoom, press R to reset and Escape to exit. Moving the cursor outside the window preserves pending wheel input. The example builds its pixel art locally and uses the same ECS, input and rendering API as a game.
 
