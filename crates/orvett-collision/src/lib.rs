@@ -141,3 +141,6 @@ impl Contacts {
         &self.events
     }
 }
+
+mod motion;
+pub use motion::{Movement, move_kinematic};
