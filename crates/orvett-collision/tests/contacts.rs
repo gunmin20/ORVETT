@@ -148,3 +148,23 @@ fn tiny_initial_overlap_cannot_tunnel_and_tile_seams_allow_sliding() {
     move_kinematic(&mut w, e, Vec2::Y * 5.).unwrap();
     assert_eq!(pos(&w, e), Vec2::new(-2., 5.));
 }
+
+#[test]
+fn freezing_both_bodies_emits_one_exit() {
+    let mut w = World::default();
+    let a = add(&mut w, Vec2::ZERO, BOX);
+    let b = add(&mut w, Vec2::X, BALL);
+    let mut c = Contacts::default();
+    assert_eq!(c.update(&w)[0].phase, Phase::Enter);
+    for e in [a, b] {
+        w.get_mut::<Collider>(e).unwrap().fixed = true;
+    }
+    assert_eq!(
+        c.update(&w),
+        [ContactEvent {
+            pair: (a, b),
+            phase: Phase::Exit
+        }]
+    );
+    assert!(c.update(&w).is_empty());
+}

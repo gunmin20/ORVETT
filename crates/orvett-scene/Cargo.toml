@@ -1,0 +1,19 @@
+[package]
+name = "orvett-scene"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+orvett-ecs.workspace = true
+orvett-render.workspace = true
+orvett-tilemap.workspace = true
+orvett-assets.workspace = true
+orvett-collision.workspace = true

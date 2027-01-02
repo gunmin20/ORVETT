@@ -16,6 +16,9 @@
 
 pub mod prelude {
     pub use orvett_app::{App, Context, Plugin, RegistrationError, Stage, SystemFailure};
+    pub use orvett_assets::*;
+    #[cfg(feature = "audio")]
+    pub use orvett_audio::*;
     pub use orvett_collision::*;
     pub use orvett_core::{
         Clock, EngineConfig, EngineError, FrameDiagnostics, Lifecycle, LifecycleEvent,
@@ -25,9 +28,14 @@ pub mod prelude {
     #[cfg(feature = "render")]
     pub use orvett_render::{
         AnimationClip, AnimationFrame, AnimationPlayer, AtlasRegion, Camera2D, CameraError, Filter,
-        Mat4, Mesh, MeshError, Playback, RenderError, Scene, Sprite, SpriteSheet, Texture,
-        TextureAtlas, TextureError, TexturedQuad, Transform2D, Vertex, render_rgba,
+        Mat4, Mesh, MeshError, Playback, RenderError, RenderStats, Scene, Sprite, SpriteSheet,
+        Texture, TextureAtlas, TextureError, TexturedQuad, Transform2D, Vertex, render_rgba,
     };
+    pub use orvett_scene::{
+        ComponentKind, Link, ObjectId, ObjectName, Scene as WorldScene, SceneError, SceneId,
+        SceneLoader, SceneManager, SceneMetadata, SceneSerializer, SceneVersion,
+    };
+    pub use orvett_tilemap::*;
     #[cfg(feature = "render")]
     pub use orvett_window::run_rendered;
     #[cfg(feature = "window")]

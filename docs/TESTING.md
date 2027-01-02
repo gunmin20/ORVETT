@@ -85,7 +85,7 @@ cargo doc --workspace --all-features --no-deps
 cargo tree -p orvett --no-default-features
 ```
 
-The last command should show local packages and glam, without wgpu or winit. Driver tests inject timestamps to check ordinary resize, zero-size pause, suspension, elapsed time, bounded catch-up, failure and shutdown. Validation tests reject invalid host requests before an OS event loop is created.
+The last command should show local packages, glam, PNG and JSON dependencies without wgpu, winit or hound. Driver tests inject timestamps to check ordinary resize, zero-size pause, suspension, elapsed time, bounded catch-up, failure and shutdown. Validation tests reject invalid host requests before an OS event loop is created.
 
 For a separate desktop smoke test run `cargo run -p orvett --features window --example window -- --smoke`. Expect one startup and one shutdown after three fixed ticks. On Linux with Xvfb and xauth installed, use `xvfb-run -a cargo run -p orvett --features window --example window -- --smoke`. Run without the smoke argument in a desktop session to verify resize and close. Check that the terminal reports updated physical dimensions and exactly one closed line. Timing and total frame count may vary.
 
@@ -152,3 +152,27 @@ do
   xvfb-run -a target/debug/examples/$example --smoke
 done
 ```
+
+## Foundation regression checks
+
+```sh
+cargo test -p orvett-tilemap
+cargo test -p orvett-assets
+cargo test -p orvett-scene
+cargo test -p orvett-audio
+cargo test -p orvett --features render,audio --example meadow
+cargo test --release -p orvett-scene --test scale -- --ignored --nocapture
+for name in asset_loading asset_cache asset_reload scene_roundtrip; do
+  cargo run -p orvett --example "$name"
+done
+for name in audio_basic audio_mixer audio_offline; do
+  cargo run -p orvett --features audio --example "$name" -- effects.wav
+done
+cargo build -p orvett --features render --examples
+for name in tilemap_basic tilemap_layers tilemap_collision tilemap_culling scene_loading scene_switching; do
+  target/debug/examples/$name --offscreen "$name.png" 960 540 14
+  xvfb-run -a target/debug/examples/$name --smoke
+done
+```
+
+The final loop requires an adapter and Xvfb. Test the original map before edits. The input route must collect all twelve gems at tick 881 and win at tick 1093. Run the release probe without concurrent builds. See [optimization notes](OPTIMIZATION.md).

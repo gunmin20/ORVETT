@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.2.5 (unreleased)
+
+- Cull transformed sprites, reuse image uploads across filters, report draw counts and reuse contact storage. Added release probes and pixel regressions.
+
+## 0.2.4 (unreleased)
+
+- Added optional WAV mixing and five synthesized Meadow effects with an experimental ffplay sink.
+
+## 0.2.3 (unreleased)
+
+- Added versioned scene descriptors, registered components, persistent object links and staged world replacement.
+
+## 0.2.2 (unreleased)
+
+- Added typed project assets with explicit reload, collection and payload estimates.
+
+## 0.2.1 (unreleased)
+
+- Added layered JSON tilemaps, visible bounds and dirty regions. Moved Meadow terrain and markers to an editable file.
+
 ## 0.2.0 (unreleased)
 
 - Added Orvett Meadow, a 40×28 collection game with twelve pickups, a gated exit, pause, restart and input-only victory replay.

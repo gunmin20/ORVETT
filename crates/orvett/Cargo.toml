@@ -10,6 +10,10 @@ publish = false
 workspace = true
 
 [dependencies]
+orvett-audio = {workspace=true,optional=true}
+orvett-scene.workspace = true
+orvett-assets.workspace = true
+orvett-tilemap.workspace = true
 orvett-collision.workspace = true
 orvett-input.workspace = true
 png = { workspace = true, optional = true }
@@ -20,6 +24,7 @@ orvett-app.workspace = true
 orvett-window = { workspace = true, optional = true, features = ["native"] }
 
 [features]
+audio=["dep:orvett-audio"]
 render = ["window", "orvett-window/render", "dep:orvett-render", "dep:png"]
 window = ["dep:orvett-window"]
 
@@ -106,3 +111,39 @@ required-features = ["render"]
 [[example]]
 name = "meadow"
 required-features = ["render"]
+
+[[example]]
+name = "tilemap_basic"
+required-features = ["render"]
+
+[[example]]
+name = "tilemap_layers"
+required-features = ["render"]
+
+[[example]]
+name = "tilemap_collision"
+required-features = ["render"]
+
+[[example]]
+name = "tilemap_culling"
+required-features = ["render"]
+
+[[example]]
+name = "scene_loading"
+required-features = ["render"]
+
+[[example]]
+name = "scene_switching"
+required-features = ["render"]
+
+[[example]]
+name = "audio_basic"
+required-features = ["audio"]
+
+[[example]]
+name = "audio_mixer"
+required-features = ["audio"]
+
+[[example]]
+name = "audio_offline"
+required-features = ["audio"]

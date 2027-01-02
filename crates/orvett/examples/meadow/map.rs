@@ -3,72 +3,48 @@ pub const WIDTH: i32 = 40;
 pub const HEIGHT: i32 = 28;
 pub const TILE: f32 = 48.;
 pub type Cell = (i32, i32);
-pub const START: Cell = (16, 13);
-pub const EXIT: Cell = (34, 6);
-pub const GEMS: [Cell; 12] = [
-    (19, 13),
-    (24, 16),
-    (27, 21),
-    (34, 22),
-    (35, 14),
-    (26, 6),
-    (16, 5),
-    (9, 8),
-    (6, 13),
-    (5, 22),
-    (13, 19),
-    (17, 16),
-];
+pub const COUNT: usize = 12;
+#[derive(Clone, Copy)]
+pub struct Places {
+    pub start: Cell,
+    pub exit: Cell,
+    pub gems: [Cell; COUNT],
+}
+impl Places {
+    pub fn read(map: &TileMap) -> Result<Self, String> {
+        let c = map.config();
+        if (c.width, c.height, c.size, c.origin) != (WIDTH as u32, HEIGHT as u32, TILE, (0, 0)) {
+            return Err("Meadow requires 40x28 cells of size 48 at origin (0,0)".into());
+        }
+        for (&id, properties) in map.tiles() {
+            if properties.collider.is_some() && !matches!(id, '~' | 'T' | 'B' | 'R' | 'F') {
+                return Err(format!("unsupported Meadow obstacle {id}"));
+            }
+        }
+        let read = |name: &str| {
+            let p = *map
+                .objects()
+                .get(name)
+                .ok_or_else(|| format!("missing Meadow object {name}"))?;
+            if map.collider(0, p).is_some() {
+                return Err(format!("blocked Meadow object {name}"));
+            }
+            Ok(p)
+        };
+        let mut gems = [(0, 0); COUNT];
+        for (i, gem) in gems.iter_mut().enumerate() {
+            *gem = read(&format!("gem{i:02}"))?;
+        }
+        Ok(Self {
+            start: read("start")?,
+            exit: read("exit")?,
+            gems,
+        })
+    }
+}
 pub struct Gem(pub usize);
 pub fn point((x, y): Cell) -> Vec2 {
     Vec2::new(x as f32 + 0.5, -y as f32 - 0.5) * TILE
-}
-pub fn path(x: i32, y: i32) -> bool {
-    ([6, 13, 21].contains(&y) && (4..=36).contains(&x))
-        || ([6, 16, 26, 34].contains(&x) && (4..=23).contains(&y))
-}
-pub fn tile(cell: Cell) -> char {
-    let (x, y) = cell;
-    if x <= 0 || x >= WIDTH - 1 || y <= 0 || y >= HEIGHT - 1 {
-        return 'T';
-    }
-    if path(x, y) || GEMS.contains(&cell) {
-        return ' ';
-    }
-    for (cx, cy) in [(21, 10), (10, 17), (30, 17)] {
-        if (x - cx) * (x - cx) + 2 * (y - cy) * (y - cy) <= 8 {
-            return '~';
-        }
-    }
-    if (y == 11 && (10..=14).contains(&x))
-        || (y == 16 && (18..=21).contains(&x))
-        || (y == 8 && (28..=32).contains(&x))
-        || (y == 19 && (20..=24).contains(&x))
-    {
-        return 'F';
-    }
-    if [
-        (12, 10),
-        (14, 16),
-        (23, 15),
-        (9, 14),
-        (18, 9),
-        (30, 10),
-        (32, 20),
-        (4, 10),
-    ]
-    .contains(&cell)
-    {
-        return 'T';
-    }
-    let n = (x * 137 + y * 71 + x * y * 13) % 101;
-    if n < 10 {
-        'T'
-    } else if n < 15 {
-        'R'
-    } else {
-        ' '
-    }
 }
 pub fn spawn(w: &mut World, image: &Texture, pos: Vec2, order: i32, scale: f32) -> Entity {
     let e = w.spawn();
@@ -94,6 +70,7 @@ fn body(w: &mut World, e: Entity, p: Vec2, shape: Shape, trigger: bool) {
 }
 pub struct Level {
     pub player: Entity,
+    places: Places,
     pub exit: Entity,
     shadow: Entity,
     gems: Vec<Entity>,
@@ -102,10 +79,10 @@ pub struct Level {
     motion: hero::Motion,
 }
 impl Level {
-    pub fn build(w: &mut World) -> Self {
+    pub fn build(w: &mut World, map: &TileMap, places: Places) -> Self {
         spawn(
             w,
-            &art::ground(),
+            &art::ground(map),
             Vec2::new(WIDTH as f32, -HEIGHT as f32) * 24.,
             -100,
             3.,
@@ -115,48 +92,37 @@ impl Level {
         let fence = art::fence();
         for y in 0..HEIGHT {
             for x in 0..WIDTH {
-                let p = point((x, y));
-                let layer = y * 48 + 24;
-                let (image, dy, half) = match tile((x, y)) {
-                    'T' => (&tree, 30., 17.),
-                    'R' => (&stone, 6., 17.),
-                    'F' => (&fence, 6., 23.),
-                    '~' => {
-                        let e = w.spawn();
-                        body(
-                            w,
-                            e,
-                            p,
-                            Shape::Aabb {
-                                half: Vec2::splat(24.),
-                            },
-                            false,
-                        );
-                        continue;
-                    }
-                    _ => continue,
+                let cell = (x, y);
+                let Some(c) = map.collider(0, cell) else {
+                    continue;
                 };
-                let e = spawn(w, image, p + Vec2::Y * dy, layer, 3.);
-                body(
-                    w,
-                    e,
-                    p,
-                    Shape::Aabb {
-                        half: if x == 0 || y == 0 || x == WIDTH - 1 || y == HEIGHT - 1 {
-                            Vec2::splat(24.)
-                        } else {
-                            Vec2::splat(half)
-                        },
-                    },
-                    false,
-                );
+                let e = match map.get(0, cell).unwrap().id {
+                    '~' => w.spawn(),
+                    k => {
+                        let (image, dy) = match k {
+                            'T' | 'B' => (&tree, 30.),
+                            'R' => (&stone, 6.),
+                            'F' => (&fence, 6.),
+                            _ => unreachable!(),
+                        };
+                        spawn(w, image, c.center + Vec2::Y * dy, y * 48 + 24, 3.)
+                    }
+                };
+                w.insert(e, c).unwrap();
             }
         }
         let gate = [art::gate(false), art::gate(true)];
-        let exit = spawn(w, &gate[0], point(EXIT) + Vec2::Y * 21., 1, 3.);
-        body(w, exit, point(EXIT), Shape::Circle { radius: 16. }, true);
+        let exit = spawn(w, &gate[0], point(places.exit) + Vec2::Y * 21., 1, 3.);
+        body(
+            w,
+            exit,
+            point(places.exit),
+            Shape::Circle { radius: 16. },
+            true,
+        );
         let gem = art::gem();
-        let gems = GEMS
+        let gems = places
+            .gems
             .iter()
             .enumerate()
             .map(|(n, &cell)| {
@@ -169,15 +135,16 @@ impl Level {
             .collect();
         let sheet = hero::sheet();
         let motion = hero::Motion::new(&sheet);
-        let shadow = spawn(w, &art::shadow(), point(START), 0, 3.);
-        let player = spawn(w, &sheet.frame(0).unwrap(), point(START), 1, 3.);
+        let shadow = spawn(w, &art::shadow(), point(places.start), 0, 3.);
+        let player = spawn(w, &sheet.frame(0).unwrap(), point(places.start), 1, 3.);
         w.get_mut::<Sprite>(player).unwrap().anchor = Vec2::new(0.5, 22. / 24.);
         w.insert(
             player,
-            Collider::new(point(START), Shape::Circle { radius: 11. }).unwrap(),
+            Collider::new(point(places.start), Shape::Circle { radius: 11. }).unwrap(),
         )
         .unwrap();
         let mut level = Self {
+            places,
             player,
             shadow,
             exit,
@@ -191,7 +158,7 @@ impl Level {
     }
     pub fn restart(&mut self, w: &mut World) {
         self.motion = hero::Motion::new(&self.sheet);
-        w.get_mut::<Collider>(self.player).unwrap().center = point(START);
+        w.get_mut::<Collider>(self.player).unwrap().center = point(self.places.start);
         w.get_mut::<Sprite>(self.player).unwrap().flip_x = false;
         for &e in &self.gems {
             w.get_mut::<Sprite>(e).unwrap().visible = true;
@@ -218,9 +185,9 @@ impl Level {
         for (n, &e) in self.gems.iter().enumerate() {
             let bob = ((state.ticks as f32 * 0.1 + n as f32).sin() * 4.).round();
             w.get_mut::<Transform2D>(e).unwrap().translation =
-                point(GEMS[n]) + Vec2::Y * (bob + 10.);
+                point(self.places.gems[n]) + Vec2::Y * (bob + 10.);
         }
         w.get_mut::<Sprite>(self.exit).unwrap().texture =
-            self.gate[usize::from(state.count() == GEMS.len())].clone();
+            self.gate[usize::from(state.count() == COUNT)].clone();
     }
 }

@@ -29,7 +29,10 @@ impl TextureKey {
         self.0.strong_count() != 0
     }
     pub fn matches(&self, t: &Texture) -> bool {
-        self.0.as_ptr() == Arc::as_ptr(&t.0) && self.1 == t.1
+        self.same_image(t) && self.1 == t.1
+    }
+    pub fn same_image(&self, t: &Texture) -> bool {
+        self.0.as_ptr() == Arc::as_ptr(&t.0)
     }
 }
 
@@ -119,6 +122,9 @@ impl Texture {
     }
     pub fn filter(&self) -> Filter {
         self.1
+    }
+    pub fn has_shared_pixels(&self) -> bool {
+        Arc::strong_count(&self.0) > 1
     }
     pub fn shares_pixels(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.0, &other.0)

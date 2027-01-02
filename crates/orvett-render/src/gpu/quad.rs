@@ -9,6 +9,7 @@ use wgpu::{
 
 struct Binding {
     image: TextureKey,
+    view: TextureView,
     group: BindGroup,
 }
 
@@ -22,6 +23,8 @@ pub(super) struct Quads {
     dirty: Vec<Range<usize>>,
     staging: Vec<[f32; 14]>,
     bindings: Vec<Binding>,
+    #[cfg(test)]
+    uploads: usize,
     batches: Vec<(usize, Range<u32>)>,
 }
 impl Quads {
@@ -81,6 +84,8 @@ impl Quads {
             dirty: Vec::new(),
             staging: Vec::new(),
             bindings: Vec::new(),
+            #[cfg(test)]
+            uploads: 0,
             batches: Vec::new(),
         })
     }
@@ -101,36 +106,44 @@ impl Quads {
         if let Some(id) = self.bindings.iter().position(|b| b.image.matches(image)) {
             return Ok(id);
         }
-        let [width, height] = image.image_size();
-        if width.max(height) > device.limits().max_texture_dimension_2d {
-            return Err(RenderError("texture exceeds device dimensions".into()));
-        }
-        let size = Extent3d {
-            width,
-            height,
-            depth_or_array_layers: 1,
+        let view = if let Some(b) = self.bindings.iter().find(|b| b.image.same_image(image)) {
+            b.view.clone()
+        } else {
+            let [width, height] = image.image_size();
+            if width.max(height) > device.limits().max_texture_dimension_2d {
+                return Err(RenderError("texture exceeds device dimensions".into()));
+            }
+            let size = Extent3d {
+                width,
+                height,
+                depth_or_array_layers: 1,
+            };
+            let texture = device.create_texture(&TextureDescriptor {
+                label: Some("quad sRGB"),
+                size,
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: TextureDimension::D2,
+                format: TextureFormat::Rgba8UnormSrgb,
+                usage: TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
+                view_formats: &[],
+            });
+            queue.write_texture(
+                texture.as_image_copy(),
+                image.pixels(),
+                TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(width * 4),
+                    rows_per_image: None,
+                },
+                size,
+            );
+            #[cfg(test)]
+            {
+                self.uploads += 1;
+            }
+            texture.create_view(&Default::default())
         };
-        let texture = device.create_texture(&TextureDescriptor {
-            label: Some("quad sRGB"),
-            size,
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: TextureDimension::D2,
-            format: TextureFormat::Rgba8UnormSrgb,
-            usage: TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
-            view_formats: &[],
-        });
-        queue.write_texture(
-            texture.as_image_copy(),
-            image.pixels(),
-            TexelCopyBufferLayout {
-                offset: 0,
-                bytes_per_row: Some(width * 4),
-                rows_per_image: None,
-            },
-            size,
-        );
-        let view = texture.create_view(&Default::default());
         let filter = match image.filter() {
             Filter::Nearest => FilterMode::Nearest,
             Filter::Linear => FilterMode::Linear,
@@ -156,6 +169,7 @@ impl Quads {
         });
         self.bindings.push(Binding {
             image: TextureKey::new(image),
+            view,
             group,
         });
         Ok(self.bindings.len() - 1)
@@ -171,7 +185,13 @@ impl Quads {
         let mut count = 0;
         self.batches.clear();
         for q in quads {
-            let id = self.binding(device, queue, &q.texture)?;
+            let id = if let Some(&(last, _)) = self.batches.last()
+                && self.bindings[last].image.matches(&q.texture)
+            {
+                last
+            } else {
+                self.binding(device, queue, &q.texture)?
+            };
             let (s, c) = q.transform.rotation.sin_cos();
             let extent = q.size * q.transform.scale;
             let t = q.transform.translation;
@@ -318,5 +338,13 @@ mod tests {
         drop(b);
         q.sync(&gpu.device, &gpu.queue, [&a].into_iter()).unwrap();
         assert_eq!(q.bindings.len(), 1);
+        let linear = TexturedQuad::new(a.texture.clone().with_filter(Filter::Linear), Vec2::ONE);
+        q.sync(&gpu.device, &gpu.queue, [&a, &linear].into_iter())
+            .unwrap();
+        assert_eq!(q.bindings.len(), 2);
+        assert_eq!(q.uploads, 2);
+        drop((a, linear));
+        q.sync(&gpu.device, &gpu.queue, std::iter::empty()).unwrap();
+        assert!(q.bindings.is_empty());
     }
 }

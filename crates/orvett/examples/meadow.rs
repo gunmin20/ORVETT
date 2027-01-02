@@ -7,6 +7,11 @@ mod hero;
 mod map;
 #[path = "meadow/replay.rs"]
 mod replay;
+#[cfg(feature = "audio")]
+#[path = "meadow/sound.rs"]
+mod sound;
+#[cfg(feature = "audio")]
+mod sounds;
 #[path = "meadow/ui.rs"]
 mod ui;
 use map::*;
@@ -24,7 +29,7 @@ struct State {
 impl Default for State {
     fn default() -> Self {
         Self {
-            position: point(START),
+            position: point((16, 13)),
             blocked: false,
             found: 0,
             paused: false,
@@ -38,16 +43,37 @@ impl State {
         self.found.count_ones() as usize
     }
 }
-fn setup(size: WindowSize) -> (App, Scene) {
+fn setup(size: WindowSize) -> Result<(App, Scene), Box<dyn std::error::Error>> {
     let mut app = App::default();
     let w = app.world_mut();
+    let root = std::env::var_os("ORVETT_MEADOW_ASSETS")
+        .unwrap_or_else(|| concat!(env!("CARGO_MANIFEST_DIR"), "/assets").into());
+    let mut assets = AssetServer::new(root)?;
+    let scene = assets.load::<WorldScene>("meadow.scene.json")?;
+    let descriptor = assets.get(&scene)?.clone();
+    SceneManager::default().switch(w, &mut assets, descriptor)?;
+    let (_, handle) = w
+        .query::<AssetHandle<TileMap>>()
+        .next()
+        .ok_or("missing Meadow tilemap")?;
+    let map = assets.get(handle)?.clone();
+    let camera = *w.resource::<Camera2D>().ok_or("missing Meadow camera")?;
+    let places = Places::read(&map)?;
+    w.insert_resource(assets);
     w.insert_resource(size);
     w.insert_resource(Input::default());
     w.insert_resource(State::default());
-    w.insert_resource(Camera2D::default());
-    let mut level = Level::build(w);
+    let mut level = Level::build(w, &map, places);
+    w.insert_resource(places);
+    w.insert_resource(map);
     let hud = ui::Hud::new(w);
-    let mut state = State::default();
+    let initial = State {
+        position: point(places.start),
+        ..State::default()
+    };
+    let mut state = initial;
+    #[cfg(feature = "audio")]
+    w.insert_resource(sound::Effects::new());
     app.add_system(Stage::FixedUpdate, move |w, c| {
         let i = w.resource::<Input>().unwrap();
         if i.just_pressed(KeyCode::Escape) {
@@ -59,9 +85,9 @@ fn setup(size: WindowSize) -> (App, Scene) {
         let sprint = i.pressed(KeyCode::ShiftLeft) || i.pressed(KeyCode::ShiftRight);
         let wheel = i.wheel()[1];
         if reset {
-            state = State::default();
+            state = initial;
             level.restart(w);
-            *w.resource_mut::<Camera2D>().unwrap() = Camera2D::default();
+            *w.resource_mut::<Camera2D>().unwrap() = camera;
         } else if i.just_pressed(KeyCode::KeyP) && !state.won {
             state.paused = !state.paused;
         } else if !state.paused && !state.won {
@@ -81,7 +107,7 @@ fn setup(size: WindowSize) -> (App, Scene) {
                     }
                 }
             }
-            state.won = state.count() == GEMS.len()
+            state.won = state.count() == COUNT
                 && w.get::<Collider>(level.player)
                     .unwrap()
                     .contact(*w.get::<Collider>(level.exit).unwrap())
@@ -103,8 +129,12 @@ fn setup(size: WindowSize) -> (App, Scene) {
         camera.position = (state.position - center).clamp(-limit, limit).round() + center;
         hud.place(w, state, aspect);
         *w.resource_mut::<State>().unwrap() = state;
+        #[cfg(feature = "audio")]
+        w.resource_mut::<sound::Effects>()
+            .unwrap()
+            .advance(state, reset);
     });
-    (app, Scene::clear([0.05, 0.17, 0.16]))
+    Ok((app, Scene::clear([0.05, 0.17, 0.16])))
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -114,7 +144,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let width = args.next().unwrap_or("960".into()).parse()?;
     let height = args.next().unwrap_or("540".into()).parse()?;
     let ticks = args.next().unwrap_or("1".into()).parse()?;
-    let (mut app, mut scene) = setup(WindowSize { width, height });
+    let (mut app, mut scene) = setup(WindowSize { width, height })?;
+    #[cfg(feature = "audio")]
+    if mode.is_none() {
+        app.world_mut()
+            .resource_mut::<sound::Effects>()
+            .unwrap()
+            .connect();
+    }
     match mode.as_deref() {
         Some("--scripted") => {
             replay::play(&mut app, &mut scene, path.as_deref())?;
@@ -122,7 +159,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         Some("--offscreen") => {
             app.run_ticks(ticks)?;
-            scene.extract(app.world());
+            scene.extract_view(app.world(), [width, height]);
             orvett::capture_png(&scene, width, height, path.ok_or("missing PNG path")?)?;
             app.shutdown()?;
         }

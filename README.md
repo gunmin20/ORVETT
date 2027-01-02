@@ -6,7 +6,19 @@ A lightweight, modular, AI-native game engine written in Rust.
 
 Orvett aims to let people and coding agents build, inspect and test games through the same engine APIs. Local games and simulations must work offline without telemetry, subscriptions or AI services.
 
-## 0.2.0 · Phase 1 · unreleased
+## 0.2.5 · Phase 1 · unreleased
+
+### Build a level
+
+Load [layered maps](docs/TILEMAP.md) with the [asset cache](docs/ASSETS.md). Switch [scenes](docs/SCENE.md) by stable object ID. Try [offline WAV mixing](docs/AUDIO.md) without a device or add `audio` alongside `render` for experimental live Meadow effects through ffplay. See [measurements](docs/OPTIMIZATION.md) for culling and collision costs.
+
+```sh
+cargo run -p orvett --example asset_loading
+cargo run -p orvett --example scene_roundtrip
+cargo run -p orvett --features render --example tilemap_layers
+cargo run -p orvett --features render --example scene_switching
+cargo run -p orvett --features audio --example audio_offline -- effects.wav
+```
 
 ### Orvett Meadow
 

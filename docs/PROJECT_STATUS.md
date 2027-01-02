@@ -1,6 +1,6 @@
 # Project status
 
-**0.2.0 · Phase 1 · unreleased**. Eight engine libraries and optional graphics examples. The default facade uses glam for headless collision and local engine crates. A fresh Cargo cache needs [registry preparation](DEVELOPMENT.md) for optional dependency resolution.
+**0.2.5 · Phase 1 · unreleased**. Twelve engine libraries and optional graphics examples. The default facade loads CPU content through PNG, glam and JSON without a window, GPU or audio device. A fresh Cargo cache needs [registry preparation](DEVELOPMENT.md) for optional dependency resolution.
 
 - The window feature enables winit 0.30.13 through orvett-window. The desktop host publishes physical size, supplies elapsed time and handles pause, resume and shutdown. The render feature adds wgpu presentation and offscreen readback.
 - Static scenes support indexed triangles, linear RGB vertex colors and ordered opaque drawing. The desktop host reuses the pipeline and GPU buffers across redraws and resizes. Offscreen capture supports RGBA readback and PNG export.
@@ -19,9 +19,27 @@
 
 - 0.2.0 — [Orvett Meadow](GAMEPLAY.md) adds a 40×28 tile world, idle/walk/run poses, twelve pickups, a gated exit and key-only route replay. See [art sources](ASSETS.md).
 
+- 0.2.1–0.2.5 — [Tile maps](TILEMAP.md), [typed assets](ASSETS.md), [versioned scenes](SCENE.md), [optional sound](AUDIO.md), viewport extraction, contact buffer reuse and [diagnostics](OPTIMIZATION.md). The prelude exports WorldScene for authored files and Scene for rendering.
+
 ## Validation
 
-Linux x86_64, stable Rust 1.101.0, code revision `466a599`. Default workspace tests passed 89 with 3 opt-in cases, all features passed 97 with 14 opt-in cases. These runs overlap. All fourteen opt-in cases passed separately, including the two earlier release ECS probes. Formatting, both target checks, both Clippy configurations with warnings denied, debug and release builds, both rustdoc configurations, Vulkan missing-driver behavior and diff checks passed. See [scale measurements](PERFORMANCE.md). Meadow passed three tests including two identical full playthroughs, pause and restart, and a held sprint against water. A shallow box overlap that allowed tunneling was reproduced and fixed. The regression also checks sliding past a tile seam.
+On dev/engine-foundation-0.2.5, based on ed300dd, stable Rust 1.101.0 on Linux x86_64 passed 98 default tests (4 opt-in) and 106 all-feature tests (16 opt-in). Totals overlap. The 0.2.0 checkout passed 89 and 97 respectively. Release probes include 500 scene unload and collection cycles. See the [CSV](benchmarks/025.csv) for timings.
+
+All 16 opt-in cases passed separately, including four camera readbacks and seven renderer tests. Formatting, both target checks, both Clippy configurations with warnings denied, debug and release builds, both documentation builds, Vulkan fallback checks and diff checks passed. Meadow passed four tests with render and five with render and audio. The missing gem09 fixture returned a level error.
+
+Xvfb ran 27 window examples. Injected X11 input moved the character, paused, restarted, resized and closed Meadow. The key-only route collected 12 gems by active tick 881 and won at 1093. All 43 comparable PNGs matched the 0.2.0 reference bytes, including 28 gameplay frames and five start sizes from 960×540 to 3440×1440. The GIF matched the RGB samples of all 28 frames. Mesa 25.0.7 Vulkan lavapipe used the CPU. No physical GPU or speaker, Windows or macOS validation.
+
+### Earlier milestones
+
+0.2.4 passed offline PCM, mixer, completion and Meadow cue checks. Device playback is unverified.
+
+0.2.3 passed live component round-trip, stable link, failed switch and repeated switch checks plus the two gallery captures and Meadow replay.
+
+0.2.2 passed typed asset tests, three asset programs and Meadow replay. Duplicate image requests read one file.
+
+0.2.1 passed two tilemap tests, four graphical examples and the original replay. The initial PNG matched 0.2.0 exactly.
+
+0.2.0 on Linux x86_64, stable Rust 1.101.0, code revision `466a599`. Default workspace tests passed 89 with 3 opt-in cases, all features passed 97 with 14 opt-in cases. These runs overlap. All fourteen opt-in cases passed separately, including the two earlier release ECS probes. Formatting, both target checks, both Clippy configurations with warnings denied, debug and release builds, both rustdoc configurations, Vulkan missing-driver behavior and diff checks passed. See [scale measurements](PERFORMANCE.md). Meadow passed three tests including two identical full playthroughs, pause and restart, and a held sprint against water. A shallow box overlap that allowed tunneling was reproduced and fixed. The regression also checks sliding past a tile seam.
 
 Xvfb ran all 21 window examples. X11 key events moved the player, paused the world, restarted the game and closed the resized window. Mesa 25.0.7 lavapipe (llvmpipe LLVM 19.1.7, Vulkan CPU) produced all captures. The character cap occupied 45×15, 60×20, 90×30, 120×40 and 120×40 pixels at 960×540, 1280×720, 1920×1080, 2560×1440 and 3440×1440. All eleven earlier example PNGs at their default sizes matched the 0.1.7 references byte for byte. The 28 gameplay samples and 16 pose samples matched the RGB pixels of the two exported GIFs.
 
@@ -84,8 +102,10 @@ Accepted plugins run synchronously and can still panic. Checked registration gua
 
 Meshes have static geometry and dynamic transforms. Only camera-free scenes stretch with the window. Offscreen capture blocks and recreates the device. Linux rendering requires Vulkan. Surface loss, timeout, OS minimization, device exhaustion and suspend/resume have not been induced on a physical desktop. Unit tests cover zero-size restoration, occlusion, cursor exit with queued wheel and motion events, and camera overflow.
 
-One active camera per scene. No sprite culling yet. Input exposes a subset of physical keys. Repeated edges in one stage interval coalesce. The original sprite_playground has decorative items. Meadow adds collection and collision. Fractional zoom can yield uneven pixel widths.
+One active camera per scene. Viewport culling covers ECS sprites. Direct quads require caller-side filtering. Input exposes a subset of physical keys. Repeated edges in one stage interval coalesce. The original sprite_playground has decorative items. Meadow adds collection and collision. Fractional zoom can yield uneven pixel widths.
 
-**Recommended next milestone — 0.2.1.** Extract reusable tilemap data and validated loading from the Meadow example. Keep game rules outside the engine. Check invalid cells, disconnected goals, tile boundaries and the existing input replay before changing the map.
+Project files assume trusted local directories. Asset reload is synchronous and dependent descriptors need explicit reloads. Scene capture updates the authored object set and omits game progress. The experimental ffplay pipe may drop audio. Broad-phase collision can still be quadratic.
+
+**Recommended next milestone — 0.2.6.** Make a relocatable sample project with a runtime asset root for all examples, validate dependencies before switching and test dependent atlas reloads. Keep the Meadow route as a regression. The reusable world and asset infrastructure can support a later 3D prototype. Perspective cameras, depth, 3D meshes and materials are still planned.
 
 Validate Windows and macOS when hosts are available. See the [roadmap](ROADMAP.md).

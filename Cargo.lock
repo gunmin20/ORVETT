@@ -314,7 +314,7 @@ checksum = "f27ae1dd37df86211c42e150270f82743308803d90a6f6e6651cd730d5e1732f"
 
 [[package]]
 name = "diagnostics"
-version = "0.2.0"
+version = "0.2.5"
 dependencies = [
  "orvett",
 ]
@@ -357,7 +357,7 @@ checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
 
 [[package]]
 name = "ecs_bench"
-version = "0.2.0"
+version = "0.2.5"
 dependencies = [
  "orvett",
 ]
@@ -591,7 +591,7 @@ checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
 
 [[package]]
 name = "headless"
-version = "0.2.0"
+version = "0.2.5"
 dependencies = [
  "orvett",
 ]
@@ -604,7 +604,7 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
 name = "hello_orvett"
-version = "0.2.0"
+version = "0.2.5"
 dependencies = [
  "orvett",
 ]
@@ -622,6 +622,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dfa686283ad6dd069f105e5ab091b04c62850d3e4cf5d67debad1933f55023df"
 
 [[package]]
+name = "hound"
+version = "3.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "62adaabb884c94955b19907d60019f4e145d091c75345379e70d1ee696f7854f"
+
+[[package]]
 name = "indexmap"
 version = "2.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -633,10 +639,16 @@ dependencies = [
 
 [[package]]
 name = "inspection"
-version = "0.2.0"
+version = "0.2.5"
 dependencies = [
  "orvett",
 ]
+
+[[package]]
+name = "itoa"
+version = "1.0.19"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
 name = "jni"
@@ -1185,21 +1197,25 @@ dependencies = [
 
 [[package]]
 name = "orvett"
-version = "0.2.0"
+version = "0.2.5"
 dependencies = [
  "orvett-app",
+ "orvett-assets",
+ "orvett-audio",
  "orvett-collision",
  "orvett-core",
  "orvett-ecs",
  "orvett-input",
  "orvett-render",
+ "orvett-scene",
+ "orvett-tilemap",
  "orvett-window",
  "png",
 ]
 
 [[package]]
 name = "orvett-app"
-version = "0.2.0"
+version = "0.2.5"
 dependencies = [
  "orvett-core",
  "orvett-ecs",
@@ -1207,8 +1223,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "orvett-assets"
+version = "0.2.5"
+dependencies = [
+ "orvett-render",
+ "orvett-tilemap",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "orvett-audio"
+version = "0.2.5"
+dependencies = [
+ "hound",
+]
+
+[[package]]
 name = "orvett-collision"
-version = "0.2.0"
+version = "0.2.5"
 dependencies = [
  "glam",
  "orvett-ecs",
@@ -1216,19 +1249,19 @@ dependencies = [
 
 [[package]]
 name = "orvett-core"
-version = "0.2.0"
+version = "0.2.5"
 
 [[package]]
 name = "orvett-ecs"
-version = "0.2.0"
+version = "0.2.5"
 
 [[package]]
 name = "orvett-input"
-version = "0.2.0"
+version = "0.2.5"
 
 [[package]]
 name = "orvett-render"
-version = "0.2.0"
+version = "0.2.5"
 dependencies = [
  "bytemuck",
  "glam",
@@ -1239,8 +1272,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "orvett-scene"
+version = "0.2.5"
+dependencies = [
+ "orvett-assets",
+ "orvett-collision",
+ "orvett-ecs",
+ "orvett-render",
+ "orvett-tilemap",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "orvett-tilemap"
+version = "0.2.5"
+dependencies = [
+ "glam",
+ "orvett-collision",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "orvett-window"
-version = "0.2.0"
+version = "0.2.5"
 dependencies = [
  "orvett-app",
  "orvett-core",
@@ -1459,7 +1515,7 @@ dependencies = [
 
 [[package]]
 name = "registration"
-version = "0.2.0"
+version = "0.2.5"
 dependencies = [
  "orvett",
 ]
@@ -1519,7 +1575,7 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
 name = "scenario"
-version = "0.2.0"
+version = "0.2.5"
 dependencies = [
  "orvett",
 ]
@@ -1562,6 +1618,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9"
 dependencies = [
  "serde_core",
+ "serde_derive",
 ]
 
 [[package]]
@@ -1582,6 +1639,19 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.14",
+]
+
+[[package]]
+name = "serde_json"
+version = "1.0.158"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "32677bed4724cf5acfc0a6e253be59bdf934239bd35e0e5f7c67966db69bf39a"
+dependencies = [
+ "itoa",
+ "memchr",
+ "serde",
+ "serde_core",
+ "zmij",
 ]
 
 [[package]]
@@ -2539,3 +2609,9 @@ name = "zlib-rs"
 version = "0.6.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7e4ed0bf7436019eef56a2c8f4a7a7b420b63852ef94040b93a82877682feb14"
+
+[[package]]
+name = "zmij"
+version = "1.0.23"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"

@@ -1,7 +1,7 @@
 use super::*;
 use std::collections::{HashMap, VecDeque};
 
-fn route(start: Cell, end: Cell) -> Vec<KeyCode> {
+fn route(map: &TileMap, start: Cell, end: Cell) -> Result<Vec<KeyCode>, &'static str> {
     use KeyCode::*;
     let mut queue = VecDeque::from([start]);
     let mut prev = HashMap::from([(start, (start, Space))]);
@@ -15,7 +15,10 @@ fn route(start: Cell, end: Cell) -> Vec<KeyCode> {
             ((x, y - 1), KeyW),
             ((x, y + 1), KeyS),
         ] {
-            if tile(next) == ' ' && !prev.contains_key(&next) {
+            if map.coordinates(map.center(next)).is_some()
+                && map.collider(0, next).is_none()
+                && !prev.contains_key(&next)
+            {
                 prev.insert(next, ((x, y), key));
                 queue.push_back(next);
             }
@@ -24,12 +27,12 @@ fn route(start: Cell, end: Cell) -> Vec<KeyCode> {
     let mut keys = Vec::new();
     let mut at = end;
     while at != start {
-        let (from, key) = prev[&at];
+        let (from, key) = *prev.get(&at).ok_or("unreachable Meadow goal")?;
         keys.push(key);
         at = from;
     }
     keys.reverse();
-    keys
+    Ok(keys)
 }
 fn state(app: &App) -> State {
     *app.world().resource::<State>().unwrap()
@@ -43,17 +46,18 @@ pub fn play(
         |app: &App, scene: &mut Scene, name: &str| -> Result<(), Box<dyn std::error::Error>> {
             if let Some(d) = dir {
                 std::fs::create_dir_all(d)?;
-                scene.extract(app.world());
+                scene.extract_view(app.world(), [960, 540]);
                 orvett::capture_png(scene, 960, 540, format!("{d}/{name}.png"))?;
             }
             Ok(())
         };
     app.run_ticks(1)?;
     capture(app, scene, "meadow_start")?;
-    let mut start = START;
+    let places = *app.world().resource::<Places>().unwrap();
+    let mut start = places.start;
     let mut steps = 0;
-    for cell in GEMS.into_iter().chain([EXIT]) {
-        for key in route(start, cell) {
+    for cell in places.gems.into_iter().chain([places.exit]) {
+        for key in route(app.world().resource::<TileMap>().unwrap(), start, cell)? {
             let input = app.world_mut().resource_mut::<Input>().unwrap();
             input.press(KeyCode::ShiftLeft);
             input.press(key);
@@ -71,6 +75,9 @@ pub fn play(
             }
         }
         let s = state(app);
+        if cell == places.gems[11] {
+            assert_eq!(s.ticks, 881);
+        }
         println!(
             "tick={} position={} blocked={} gems={} won={}",
             s.ticks,
@@ -79,14 +86,15 @@ pub fn play(
             s.count(),
             s.won
         );
-        if cell != EXIT {
+        if cell != places.exit {
             assert_eq!(s.position, point(cell));
             assert!(!s.won);
         }
         start = cell;
     }
-    assert_eq!(state(app).count(), GEMS.len());
+    assert_eq!(state(app).count(), COUNT);
     assert!(state(app).won);
+    assert_eq!(state(app).ticks, 1093);
     capture(app, scene, "meadow_victory")?;
     Ok(())
 }
@@ -98,6 +106,16 @@ mod tests {
             width: 960,
             height: 540,
         })
+        .unwrap()
+    }
+    #[test]
+    fn missing_marker_is_a_level_error() {
+        let json = include_str!("../../assets/meadow.json").replace("gem09", "missing");
+        let map = TileMap::from_json(json.as_bytes()).unwrap();
+        assert_eq!(
+            Places::read(&map).err().as_deref(),
+            Some("missing Meadow object gem09")
+        );
     }
     fn tap(a: &mut App, key: KeyCode) {
         a.world_mut().resource_mut::<Input>().unwrap().press(key);
@@ -126,7 +144,7 @@ mod tests {
             .press(KeyCode::KeyD);
         a.run_ticks(48).unwrap();
         assert!(state(&a).paused);
-        assert_eq!(state(&a).position, point(START));
+        assert_eq!(state(&a).position, point((16, 13)));
         tap(&mut a, KeyCode::KeyP);
         a.run_ticks(48).unwrap();
         assert_eq!(state(&a).count(), 1);

@@ -37,6 +37,12 @@ impl Texture {
 #[derive(Clone, Debug)]
 pub struct TextureAtlas(Vec<Texture>);
 impl TextureAtlas {
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
     pub fn new(image: &Texture, regions: &[AtlasRegion]) -> Option<Self> {
         if regions.is_empty() {
             return None;

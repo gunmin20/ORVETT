@@ -1,7 +1,6 @@
 //! Fixed-step collision queries without a renderer. Coordinates are world units.
 pub use glam::Vec2;
 use orvett_ecs::{Entity, World};
-use std::collections::BTreeSet;
 
 #[derive(Debug, Clone, Copy)]
 pub enum Shape {
@@ -90,20 +89,35 @@ pub struct ContactEvent {
 #[derive(Default)]
 pub struct Contacts {
     sorted: Vec<(Entity, Collider)>,
-    previous: BTreeSet<(Entity, Entity)>,
+    previous: Vec<(Entity, Entity)>,
+    current: Vec<(Entity, Entity)>,
+    candidates: usize,
     events: Vec<ContactEvent>,
 }
 impl Contacts {
+    pub fn candidates(&self) -> usize {
+        self.candidates
+    }
     /// Sweep by minimum X, skip fixed pairs and prune disjoint Y intervals.
     pub fn update(&mut self, world: &World) -> &[ContactEvent] {
         self.sorted.clear();
         self.events.clear();
+        self.candidates = 0;
+        self.current.clear();
+        if world.query::<Collider>().all(|(_, c)| c.fixed) {
+            self.events
+                .extend(self.previous.drain(..).map(|pair| ContactEvent {
+                    pair,
+                    phase: Phase::Exit,
+                }));
+            return &self.events;
+        }
         self.sorted
             .extend(world.query::<Collider>().map(|(e, c)| (e, *c)));
         let left = |c: Collider| c.center.x - c.shape.extent().x;
         self.sorted
             .sort_unstable_by(|a, b| left(a.1).total_cmp(&left(b.1)).then(a.0.cmp(&b.0)));
-        let mut now = BTreeSet::new();
+
         for (i, &(e, a)) in self.sorted.iter().enumerate() {
             let half = a.shape.extent();
             for &(f, b) in &self.sorted[i + 1..] {
@@ -116,28 +130,39 @@ impl Contacts {
                 {
                     continue;
                 }
+                self.candidates += 1;
                 if a.contact(b).is_some() {
-                    now.insert((e.min(f), e.max(f)));
+                    self.current.push((e.min(f), e.max(f)));
                 }
             }
         }
-        for &pair in &now {
-            self.events.push(ContactEvent {
-                pair,
-                phase: if self.previous.contains(&pair) {
-                    Phase::Stay
-                } else {
-                    Phase::Enter
-                },
-            });
+        // The sweep emits every pair exactly once. Retain buffers and merge in ID order.
+        self.current.sort_unstable();
+        let mut old = self.previous.iter().peekable();
+        for &pair in &self.current {
+            while old.peek().is_some_and(|&&p| p < pair) {
+                old.next();
+            }
+            let phase = if old.peek() == Some(&&pair) {
+                Phase::Stay
+            } else {
+                Phase::Enter
+            };
+            self.events.push(ContactEvent { pair, phase });
         }
-        for &pair in self.previous.difference(&now) {
-            self.events.push(ContactEvent {
-                pair,
-                phase: Phase::Exit,
-            });
+        let mut live = self.current.iter().peekable();
+        for &pair in &self.previous {
+            while live.peek().is_some_and(|&&p| p < pair) {
+                live.next();
+            }
+            if live.peek() != Some(&&pair) {
+                self.events.push(ContactEvent {
+                    pair,
+                    phase: Phase::Exit,
+                });
+            }
         }
-        self.previous = now;
+        std::mem::swap(&mut self.current, &mut self.previous);
         &self.events
     }
 }
